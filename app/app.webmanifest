@@ -1,0 +1,6 @@
+{
+  "name": "Guitar Coach", "short_name": "Guitar Coach", "lang": "pt-PT",
+  "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#f2b23e", "theme_color": "#2b0f1c",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

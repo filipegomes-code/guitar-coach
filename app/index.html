@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guitar Coach</title>
+<meta name="theme-color" content="#2b0f1c">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icone.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <a class="marca" href="#percurso">Guitar Coach</a>
+  <nav aria-label="Principal">
+    <a href="#percurso">Percurso</a>
+    <a href="#afinador">Afinador</a>
+    <a href="#aula0">Aula 0</a>
+    <a href="#aula1">Aula 1</a>
+    <a href="#progresso">Progresso</a>
+  </nav>
+</header>
+<section id="palco" aria-label="Cordas da guitarra">
+  <div class="dentro">
+    <div id="fala" aria-live="polite"></div>
+    <svg id="cordas" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice"></svg>
+    <div id="botoesCordas"></div>
+  </div>
+</section>
+<main id="vista" tabindex="-1"></main>
+<script src="som.js"></script>
+<script src="micro.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

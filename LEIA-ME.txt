@@ -1,0 +1,10 @@
+Guitar Coach, primeira versão
+
+1. Extrai o zip para uma pasta.
+2. No Windows, abre "Abrir no Windows.bat". No Mac, abre "Abrir no Mac.command".
+3. O browser abre em http://localhost:8765. Usa o Chrome ou o Edge e permite o microfone.
+4. Deixa a janela preta aberta enquanto treinas. Fechá-la fecha a app.
+
+Se o Windows mostrar um aviso azul, escolhe "Mais informações" e "Executar mesmo assim".
+É preciso internet para os vídeos. O resto funciona sem ela.
+O progresso fica guardado no browser que usares.
