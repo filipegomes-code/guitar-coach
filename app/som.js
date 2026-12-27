@@ -31,13 +31,6 @@ const Som = (() => {
     while (t < tMax && d[t] > 0.15) t++;
     if (t >= tMax) return null;
     while (t + 1 < tMax && d[t + 1] < d[t]) t++;
-    // Um bordão a apagar-se fica quase só com o 2.º harmónico e parece uma oitava acima.
-    // Se o dobro do período encaixa muito melhor, é esse o verdadeiro.
-    if (d[t] > 0.02 && 2 * t + 4 < tMax) {
-      let u = 2 * t - 4;
-      for (let i = u; i <= 2 * t + 4; i++) if (d[i] < d[u]) u = i;
-      if (d[u] < d[t] * 0.6) t = u;
-    }
     const a = d[t - 1], b = d[t], c = d[t + 1], q = a - 2 * b + c;
     return { freq: sr / (t + (q ? (a - c) / (2 * q) : 0)), clareza: 1 - b };
   }
@@ -177,6 +170,9 @@ const Som = (() => {
       this.fase = "silencio"; this.niveis = []; this.tentativas = 0; this.ruido = 0;
       this.som = null; this.hist = []; this.recentes = []; this.toque = null; this.semNota = [];
       this.pico = 0; this.desdeLeitura = 0; this.nota = null;
+      this.saltos = 0; this.picoToque = 0;
+      // Diz que corda entrou, mesmo com outras a soar. A frequência fina continua a vir de medirAltura().
+      this.detetor = new DetetorDeNotas(sr, o => { this.nota = o.freq; this.saltos = 0; this.hist = []; });
     }
     /* Devolve {fase: "silencio" | "tocar", som: null | "bom" | "fraco" | "barulho" | "nada", freq, repete, cedo}.
        freq só vem quando é de confiança; repete diz que houve um toque que não deu para ler. */
@@ -184,6 +180,7 @@ const Som = (() => {
       const { buf, sr } = this, dur = x.length / sr, r = { freq: null, repete: false, cedo: false };
       buf.copyWithin(0, x.length); buf.set(x, buf.length - x.length);
       this.t += dur;
+      this.detetor.receber(x);
       if (this.fase === "silencio") this.calibrar(rms(x), r); else this.medir(r, dur);
       return Object.assign(r, { fase: this.fase, som: this.som });
     }
@@ -204,7 +201,8 @@ const Som = (() => {
       const { buf, sr } = this, n = rms(buf);
       this.desdeLeitura += dur;
       this.recentes.push(n); if (this.recentes.length > 8) this.recentes.shift();
-      if (!this.toque && n > this.ruido * 2 && n > this.recentes[0] * 1.4) { this.toque = { t: this.t, pico: n, lida: false }; this.nota = null; }
+      if (!this.toque && n > this.ruido * 2 && n > this.recentes[0] * 1.4) { this.toque = { t: this.t, pico: n, lida: false }; this.nota = null; this.hist = []; this.picoToque = n; }
+      this.picoToque = Math.max(this.picoToque, n);
       if (n < this.ruido) this.ruido = Math.max(0.0001, this.ruido * 0.95 + n * 0.05);
       if (++this.bloco % 3 === 0) {
         const m = medirAltura(buf, sr);
@@ -218,6 +216,14 @@ const Som = (() => {
         }
         if (n < this.ruido * LER) this.hist = [];
         else if (m) {
+          // Enquanto uma corda soa a nota não salta. Se saltar, é outra corda a ressoar por simpatia: não se lê.
+          // Só passa a valer se vier com força, porque então foi mesmo tocada sem eu dar por isso.
+          if (this.nota && Math.abs(cents(m.freq, this.nota)) > 80) {
+            this.saltos = m.clareza > 0.97 && n > this.picoToque * 0.35 ? this.saltos + 1 : 0;
+            if (this.saltos < 6) return this.julgar(r, n);
+            this.nota = null; this.hist = [];
+          }
+          this.saltos = 0;
           if (this.hist.length && Math.abs(cents(m.freq, this.hist.at(-1))) > 80) this.hist = [];
           this.hist.push(m.freq); if (this.hist.length > 5) this.hist.shift();
           if (this.hist.length >= 3 && cents(Math.max(...this.hist), Math.min(...this.hist)) < 40) {
@@ -227,6 +233,10 @@ const Som = (() => {
           }
         }
       }
+      this.julgar(r, n);
+    }
+    /* Meio segundo depois de cada toque, diz se o som chegou bem */
+    julgar(r, n) {
       const q = this.toque;
       if (q) {
         q.pico = Math.max(q.pico, n);
