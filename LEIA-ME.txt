@@ -1,4 +1,4 @@
-Guitar Coach, primeira versão
+Guitar Coach
 
 1. Extrai o zip para uma pasta.
 2. No Windows, abre "Abrir no Windows.bat". No Mac, abre "Abrir no Mac.command".
