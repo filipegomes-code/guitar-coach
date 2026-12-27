@@ -717,6 +717,13 @@ function aula(id) {
   };
   const botao = t => { const b = $("#ligar"); if (b) b.textContent = t; };
   const pronto = () => { botao("Começar"); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); };
+  /* Sem auscultadores a app não ouve quem toca: só a própria pessoa sabe se tocou até ao fim */
+  const confirmar = () => {
+    if (dados.feito[id] > serie) return passar("Chegaste ao fim.");
+    dizer("Tocaste até ao fim?", `Sem auscultadores não te consigo ouvir, por isso dizes-me tu. Se te perdeste, tenta outra vez. <button class="bt" id="toquei">Sim, toquei</button>`);
+    $("#toquei").onclick = () => passar("Chegaste ao fim.");
+    botao("Tentar outra vez");
+  };
 
   async function exemplo() {
     pararEscuta(); fecharVideos();
@@ -748,7 +755,7 @@ function aula(id) {
     ajudar();
     if (s.melodia && !$("#fones").checked) {
       fecharVideos(); botao("Parar"); $("#palco").scrollIntoView();
-      return tocar(s, "acompanhar", () => passar("Chegaste ao fim."));
+      return tocar(s, "acompanhar", confirmar);
     }
     const usa = [...new Set(s.pauta ? Aulas.ler(s.pauta).map(e => e.n) : s.ordem || [1, 2, 3])];
     let porAfinar = s.livre || Date.now() - dados.afinadoEm < MEIA_HORA ? [] : usa.map(corda);
