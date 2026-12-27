@@ -715,6 +715,8 @@ function aula(id) {
     } else { desenhar(); dizer(`${A.nome} feita`, `${extra} ${A.fim} <a href="#percurso">Voltar ao percurso</a>.`); sinal("certo", "Aula feita"); }
     $("#ouvi").textContent = A.pergunta;
   };
+  const botao = t => { const b = $("#ligar"); if (b) b.textContent = t; };
+  const pronto = () => { botao("Começar"); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); };
   /* Sem auscultadores a app não ouve quem toca: só a própria pessoa sabe se tocou até ao fim */
   const confirmar = () => {
     if (dados.feito[id] > serie) return passar("Chegaste ao fim.");
@@ -722,8 +724,6 @@ function aula(id) {
     $("#toquei").onclick = () => passar("Chegaste ao fim.");
     botao("Tentar outra vez");
   };
-  const botao = t => { const b = $("#ligar"); if (b) b.textContent = t; };
-  const pronto = () => { botao("Começar"); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); };
 
   async function exemplo() {
     pararEscuta(); fecharVideos();
