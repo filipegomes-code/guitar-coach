@@ -1,7 +1,7 @@
 "use strict";
 /* Liga o microfone e entrega blocos de amostras a quem estiver a ouvir. */
 const Micro = (() => {
-  let ctx, fluxo, fonte, no, recetor = null, surdoAte = 0;
+  let ctx, idPedido, fluxo, fonte, no, recetor = null, surdoAte = 0;
   const CODIGO = `registerProcessor("captura", class extends AudioWorkletProcessor {
     constructor() { super(); this.b = new Float32Array(1024); this.n = 0; }
     process([e]) {
@@ -20,13 +20,18 @@ const Micro = (() => {
   }
 
   async function ligar(aoReceber, idMicro) {
-    desligar();
+    desligar(true);
     if (!navigator.mediaDevices?.getUserMedia) throw { name: "SemSuporte" };
     // Os filtros de chamadas (eco, ruído, ganho) estragam o som de uma corda: ficam desligados
-    fluxo = await navigator.mediaDevices.getUserMedia({ audio: {
-      echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1,
-      ...(idMicro ? { deviceId: { ideal: idMicro } } : {}),
-    } });
+    // Entre séries o micro fica em espera, para não voltar a pedir licença
+    if (!fluxo || idPedido !== idMicro || fluxo.getAudioTracks()[0]?.readyState !== "live") {
+      desligar();
+      fluxo = await navigator.mediaDevices.getUserMedia({ audio: {
+        echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1,
+        ...(idMicro ? { deviceId: { ideal: idMicro } } : {}),
+      } });
+      idPedido = idMicro;
+    }
     const c = await contexto();
     if (!ligar.pronto) {
       const url = URL.createObjectURL(new Blob([CODIGO], { type: "text/javascript" }));
@@ -42,11 +47,14 @@ const Micro = (() => {
     return c.sampleRate;
   }
 
-  function desligar() {
+  /* emEspera: deixa de ouvir, mas guarda a licença do micro para continuar daqui a pouco */
+  function desligar(emEspera) {
     recetor = null;
     fonte?.disconnect(); no?.disconnect();
+    fonte = no = null;
+    if (emEspera) return;
     fluxo?.getTracks().forEach(t => t.stop());
-    fonte = no = fluxo = null;
+    fluxo = null;
   }
 
   async function micros() {
