@@ -90,6 +90,6 @@ const Aulas = (() => {
   /* Quem já tinha feito séries na primeira versão não as perde. */
   const daVersao1 = series => [0, 2, 3, 4, 8, 9][Math.min(series || 0, 5)];
 
-  return { AULA1, AULA2, AULA3, JANELA, PRECISA, ler, passou, estaACustar, certasNaJanela, avaliar, resultado, daVersao1 };
+  return { AULA1, AULA2, AULA3, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, resultado, daVersao1 };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;
