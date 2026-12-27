@@ -676,7 +676,7 @@ function aula(id) {
       : `<p>${s.texto} ${regra}</p>
         ${s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
         <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
-        ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
+        ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho e no fim dizes-me tu se tocaste tudo.</p>` : ""}
         <div class="linha comandos"><button class="bt" id="ligar">Começar</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${barraMicro}
         <p class="nota">${A.nota}</p>`}`;
     caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ir(+b.dataset.s));
@@ -715,6 +715,13 @@ function aula(id) {
     } else { desenhar(); dizer(`${A.nome} feita`, `${extra} ${A.fim} <a href="#percurso">Voltar ao percurso</a>.`); sinal("certo", "Aula feita"); }
     $("#ouvi").textContent = A.pergunta;
   };
+  /* Sem auscultadores a app não ouve quem toca: só a própria pessoa sabe se tocou até ao fim */
+  const confirmar = () => {
+    if (dados.feito[id] > serie) return passar("Chegaste ao fim.");
+    dizer("Tocaste até ao fim?", `Sem auscultadores não te consigo ouvir, por isso dizes-me tu. Se te perdeste, tenta outra vez. <button class="bt" id="toquei">Sim, toquei</button>`);
+    $("#toquei").onclick = () => passar("Chegaste ao fim.");
+    botao("Tentar outra vez");
+  };
   const botao = t => { const b = $("#ligar"); if (b) b.textContent = t; };
   const pronto = () => { botao("Começar"); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); };
 
@@ -748,7 +755,7 @@ function aula(id) {
     ajudar();
     if (s.melodia && !$("#fones").checked) {
       fecharVideos(); botao("Parar"); $("#palco").scrollIntoView();
-      return tocar(s, "acompanhar", () => passar("Chegaste ao fim."));
+      return tocar(s, "acompanhar", confirmar);
     }
     const usa = [...new Set(s.pauta ? Aulas.ler(s.pauta).map(e => e.n) : s.ordem || [1, 2, 3])];
     let porAfinar = s.livre || Date.now() - dados.afinadoEm < MEIA_HORA ? [] : usa.map(corda);
