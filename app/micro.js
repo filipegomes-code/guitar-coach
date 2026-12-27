@@ -13,9 +13,27 @@ const Micro = (() => {
     }
   });`;
 
-  async function contexto() {
-    ctx ||= new AudioContext();
-    if (ctx.state === "suspended") await ctx.resume();
+  const esperar = ms => new Promise(r => setTimeout(r, ms));
+  /* Um vídeo, uma chamada ou o gravador podem tirar o som à app. No Safari o estado fica "interrupted", e às vezes
+     diz "running" com o relógio parado. Só conta como vivo se o relógio andar. */
+  async function vivo(c) {
+    if (c.state === "closed") return false;
+    if (c.state !== "running") await Promise.race([c.resume().catch(() => {}), esperar(400)]);
+    const t = c.currentTime;
+    for (let i = 0; i < 30; i++) { if (c.currentTime > t) return true; await esperar(10); }
+    return false;
+  }
+  let aAcordar = null;
+  function contexto() { return aAcordar ||= acordar().finally(() => { aAcordar = null; }); }
+  async function acordar() {
+    if (ctx && !await vivo(ctx)) { // não acordou: começa de novo, como se a página fosse recarregada
+      ctx.close().catch(() => {});
+      ctx = null; ligar.pronto = false;
+    }
+    if (!ctx) {
+      ctx = new AudioContext(); await vivo(ctx);
+      if (recetor) await captar(ctx); // o micro estava ligado ao áudio antigo
+    }
     return ctx;
   }
 
@@ -33,6 +51,12 @@ const Micro = (() => {
       idPedido = idMicro;
     }
     const c = await contexto();
+    await captar(c);
+    recetor = aoReceber;
+    return c.sampleRate;
+  }
+
+  async function captar(c) {
     if (!ligar.pronto) {
       const url = URL.createObjectURL(new Blob([CODIGO], { type: "text/javascript" }));
       await c.audioWorklet.addModule(url);
@@ -40,11 +64,9 @@ const Micro = (() => {
     }
     fonte = c.createMediaStreamSource(fluxo);
     no = new AudioWorkletNode(c, "captura");
-    recetor = aoReceber;
     no.port.onmessage = e => { if (performance.now() > surdoAte) recetor?.(e.data.x, e.data.fim); };
     fonte.connect(no);
     no.connect(c.destination); // sai silêncio; só serve para o browser manter o nó a correr
-    return c.sampleRate;
   }
 
   /* emEspera: deixa de ouvir, mas guarda a licença do micro para continuar daqui a pouco */
