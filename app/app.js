@@ -525,7 +525,10 @@ let banda = null; // {parar}
 function pararBanda() { const b = banda; banda = null; Micro.calar(); b?.parar(); }
 /* modo: "ouvir" (a app toca tudo), "avaliar" (o aluno toca, com micro) ou "acompanhar" (o aluno toca, sem micro) */
 async function tocarPauta(s, bpm, modo, aoFim) {
+  const meu = ++pedido;
+  banda = { parar() {} }; // o áudio pode demorar a acordar, e nesse tempo já se pode carregar em Parar
   await Micro.preparar();
+  if (meu !== pedido) return null; // entretanto pararam, carregaram outra vez ou saíram do ecrã
   const tempo = 60 / bpm, t0 = Micro.agora() + 0.4, ini = t0 + 4 * tempo;
   const ev = Aulas.ler(s.pauta).map(e => ({ ...e, midi: corda(e.n).midi, t: ini + e.inicio * tempo }));
   const batidas = ev.at(-1).inicio + ev.at(-1).dur, caixas = [...document.querySelectorAll("#pauta span")];
@@ -660,15 +663,25 @@ function aula(id) {
   async function exemplo() {
     pararEscuta(); fecharVideos();
     const s = SERIES[serie];
-    if (s.pauta) { botao("Parar"); await tocarPauta(s, s.bpm * devagar, "ouvir", pronto); banda.parar = depois(banda.parar); return; }
+    botao("Parar"); $("#palco").scrollIntoView();
+    if (s.pauta) return tocar(s, "ouvir", pronto);
+    dizer("Agora só ouves", "Toco eu, para saberes como soa. Vê as cordas a acender.");
+    const meu = ++pedido;
+    banda = { parar: pronto };
     await Micro.preparar();
-    const notas = (s.ordem || [1, 3, 2, 1]).slice(0, 8), n = notas.length < 3 ? Array(4).fill(notas[0]) : notas, t = Micro.agora() + 0.2;
+    if (meu !== pedido) return;
+    const ordem = s.ordem || [1, 3, 2, 1];
+    const notas = ordem.length > 8 ? [...new Set(ordem)].flatMap(c => [c, c]) : ordem, n = notas.length < 3 ? Array(4).fill(notas[0]) : notas, t = Micro.agora() + 0.2;
     const relogios = n.map((c, i) => { Micro.nota(corda(c).freq, t + i, 1.6, 0.9); return setTimeout(() => { vibrar(c); marcar(c, "alvo"); }, 200 + i * 1000); });
-    relogios.push(setTimeout(() => { banda = null; marcar(0); botao("Começar"); }, 400 + n.length * 1000));
-    botao("Parar");
+    relogios.push(setTimeout(() => { banda = null; marcar(0); pronto(); }, 400 + n.length * 1000));
     banda = { parar: depois(() => { relogios.forEach(clearTimeout); marcar(0); }) };
   }
   const depois = f => () => { f(); pronto(); };
+  const tocar = async (s, modo, aoFim) => {
+    const p = tocarPauta(s, s.bpm * devagar, modo, aoFim);
+    banda.parar = pronto;
+    if (await p) banda.parar = depois(banda.parar);
+  };
 
   async function comecar() {
     if (escuta || banda) return pararEscuta();
@@ -676,10 +689,8 @@ function aula(id) {
     const s = SERIES[serie];
     ajudar();
     if (s.melodia && !$("#fones").checked) {
-      fecharVideos(); botao("Parar"); $("#palco").scrollIntoView(); 
-      await tocarPauta(s, s.bpm * devagar, "acompanhar", () => passar("Chegaste ao fim."));
-      banda.parar = depois(banda.parar);
-      return;
+      fecharVideos(); botao("Parar"); $("#palco").scrollIntoView();
+      return tocar(s, "acompanhar", () => passar("Chegaste ao fim."));
     }
     const usa = [...new Set(s.pauta ? Aulas.ler(s.pauta).map(e => e.n) : s.ordem || [1, 2, 3])];
     let porAfinar = s.livre || Date.now() - dados.afinadoEm < MEIA_HORA ? [] : usa.map(corda);
