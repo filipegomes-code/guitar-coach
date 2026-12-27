@@ -130,6 +130,10 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
 .contas i.mau{border-color:var(--suave);border-style:dashed}
 .avanco{height:10px;max-width:420px;border-radius:5px;background:var(--linha);overflow:hidden}
 .avanco i{display:block;height:100%;width:0;background:var(--verde)}
+.a-jogar>h2,.a-jogar>.series,.a-jogar>p:not(#ouvi){display:none}
+.escolha{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:420px}
+.escolha .bt{min-height:84px;font-size:30px;justify-self:stretch}
+.escolha .bt:disabled{background:var(--claro);color:var(--suave);cursor:default}
 .ajuda{background:var(--claro);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
 
 .contagem{display:grid;grid-template-columns:repeat(4,1fr);max-width:420px;gap:8px;text-align:center;font-size:30px;font-weight:700;line-height:1.7}
