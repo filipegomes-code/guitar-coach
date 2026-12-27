@@ -84,7 +84,7 @@ $("#botoesCordas").addEventListener("click", e => {
 const VIDEOS = {
   afinar: { id: "YwQfDX4INDY", de: 118, ate: 290, titulo: "Afinar, corda a corda", quem: "Dirceu Reis, em português do Brasil", nota: "Ele usa uma app no telemóvel. O gesto nas cravelhas é o mesmo com o afinador daqui." },
   postura: { id: "oJjrZRh0LPg", de: 275, ate: 515, titulo: "A postura clássica", quem: "Luciano Morais, em português do Brasil", nota: "Começa na parte do banquinho e explica porque é que a perna esquerda fica mais à frente." },
-  semApoio: { id: "VoTnWActAvE", de: 157, ate: 292, titulo: "O toque sem apoio, com o polegar pousado", quem: "Bradford Werner, em inglês", nota: "É o que fazes nesta aula: polegar na 6.ª corda, dedos a puxar para a palma. Também mostra como contar enquanto tocas." },
+  semApoio: { id: "a5pyxXwXqco", de: 129, ate: 190, titulo: "O toque sem apoio, com a mão de perto", quem: "Axelle Guitar, em inglês", nota: "Primeiro mostra o gesto, também em câmara lenta. Depois toca Mi, Si e Sol soltas, três vezes cada: indicador, médio, indicador. Ela fala em usar a unha, mas se não a tens comprida, a ponta do dedo chega." },
   toques: { id: "vVRmE4GipMc", de: 19, ate: 75, titulo: "Com apoio e sem apoio", quem: "Peter Vogel, em inglês", nota: "Um minuto para ver a diferença. Nesta aula usas o toque sem apoio, a que ele chama free stroke." },
 };
 const emFicheiro = location.protocol === "file:"; // o YouTube não toca dentro de páginas abertas como ficheiro
