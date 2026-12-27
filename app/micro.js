@@ -91,7 +91,8 @@ const Micro = (() => {
     const chave = freq.toFixed(1) + "/" + dur;
     if (feitas[chave]) return feitas[chave];
     const sr = ctx.sampleRate, b = ctx.createBuffer(1, sr * dur, sr), x = b.getChannelData(0);
-    const N = Math.floor(sr / freq - 0.5), frac = sr / freq - 0.5 - N;
+    // o filtro em baixo adianta a volta meia amostra; sem este acerto as notas saíam agudas
+    const volta = sr / freq + 0.5, N = Math.floor(volta), frac = volta - N;
     const l = new Float32Array(N + 1);
     let v = 0;
     for (let i = 0; i <= N; i++) l[i] = v = v * 0.7 + (Math.random() * 2 - 1) * 0.3;
