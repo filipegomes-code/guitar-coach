@@ -205,11 +205,21 @@ const desenhoLugar = `<svg class="lugar" viewBox="34 0 182 170" role="img" aria-
   <path d="M118 44H176M118 38V50M176 38V50" stroke="#2b0f1c" stroke-width="2"/><text x="147" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#2b0f1c">30 a 50 cm</text></svg>`;
 /* A cabeça vista por quem tem a guitarra ao colo: os bordões ficam em cima, como nas cordas do ecrã */
 const CRAVELHAS = { 6: [230, 54], 5: [150, 62], 4: [70, 71], 3: [70, 79], 2: [150, 88], 1: [230, 96] };
-const desenhoCabeca = `<svg class="cabeca" viewBox="0 0 360 150" role="img" aria-label="Cabeça da guitarra. Em cima, a partir do braço: 6.ª, 5.ª e 4.ª. Em baixo, a partir do braço: 1.ª, 2.ª e 3.ª.">
+const desenhoCabeca = `<svg class="cabeca" id="cabeca" viewBox="0 0 360 150" role="img" aria-label="Cabeça da guitarra. Em cima, a partir do braço: 6.ª, 5.ª e 4.ª. Em baixo, a partir do braço: 1.ª, 2.ª e 3.ª.">
   <path d="M278 46H360V104H278L262 114H34Q22 114 22 102V48Q22 36 34 36H262Z" fill="#2b0f1c"/><path d="M278 46V104" stroke="#fff3d6" stroke-width="5"/>
   <text x="352" y="138" text-anchor="end" font-size="15" fill="#6b4d59">braço</text>
   ${Object.entries(CRAVELHAS).map(([n, [x, y]]) => `<g id="k${n}"><path class="fio" d="M360 ${y}H${x}"/><path class="eixo" d="M${x} ${y}V${n > 3 ? 32 : 118}"/>
     <rect x="${x - 33}" y="${n > 3 ? 3 : 117}" width="66" height="30" rx="9"/><text x="${x}" y="${n > 3 ? 23 : 137}" text-anchor="middle" font-size="16" font-weight="700">${n}.ª ${corda(n).nome}</text></g>`).join("")}</svg>`;
+/* Afinador de mola preso na ponta da cabeça, longe das cordas e das cravelhas */
+const desenhoMola = `<svg class="cabeca" viewBox="0 0 360 178" role="img" aria-label="Afinador de mola preso na ponta da cabeça da guitarra, para lá das cravelhas">
+  <path d="M278 64H360V122H278L262 132H54Q42 132 42 120V66Q42 54 54 54H262Z" fill="#2b0f1c"/><path d="M278 64V122" stroke="#fff3d6" stroke-width="5"/>
+  <g fill="#dccfd3">${[120, 180, 240].map(x => `<rect x="${x - 15}" y="26" width="30" height="20" rx="7"/><rect x="${x - 15}" y="140" width="30" height="20" rx="7"/>`).join("")}</g>
+  <path d="${Object.entries(CRAVELHAS).map(([n, [, y]]) => `M360 ${y + 18}H${{ 6: 240, 5: 180, 4: 120, 3: 120, 2: 180, 1: 240 }[n]}V${n > 3 ? 46 : 140}`).join("")}" fill="none" stroke="#8b7a72" stroke-width="2"/>
+  <rect x="34" y="82" width="26" height="22" rx="5" fill="#8b7a72"/><rect x="8" y="58" width="66" height="70" rx="12" fill="#0b6b5d" stroke="#fff" stroke-width="3"/>
+  <rect x="16" y="67" width="50" height="38" rx="5" fill="#fff"/><text x="41" y="94" text-anchor="middle" font-size="24" font-weight="700">E</text><circle cx="41" cy="116" r="4" fill="#fff"/>
+  <text x="8" y="172" font-size="15">prende aqui</text><path d="M41 157V134M35 141L41 134L47 141" fill="none" stroke="#2b0f1c" stroke-width="2.5"/>
+  <text x="352" y="156" text-anchor="end" font-size="15">braço</text></svg>`;
+const LETRAS = { 6: "E", 5: "A", 4: "D", 3: "G", 2: "B", 1: "E" };
 const ondeCravelha = n => `${n > 3 ? "em cima" : "em baixo"}, ${n === 6 || n === 1 ? "a mais perto do braço" : n === 5 || n === 2 ? "a do meio" : "a mais longe do braço"}`;
 
 /* ---------- Percurso ---------- */
@@ -247,6 +257,15 @@ const ecras = {
         <div class="colocar">${desenhoLugar}<p>Põe o telemóvel numa mesa à tua frente, encostado a uns livros e virado para a boca da guitarra.</p>
           <button class="bt" id="ligar">Ligar microfone</button></div>
         <p class="nota">O microfone costuma estar na ponta de baixo do telemóvel. Se puderes, deita-o de lado, para não o tapares. No PC, o que conta é a distância ao microfone. Depois de ligares, fica 2 segundos em silêncio e eu digo-te se te ouço bem.</p>
+      <details class="mola"><summary>Tens um afinador de mola? Vê onde se põe</summary><div class="pilha">
+        <p>Prende-o na cabeça da guitarra, que é a ponta do braço, onde estão as cravelhas. Não se põe na corda: ele sente a madeira a vibrar.</p>
+        ${desenhoMola}
+        <ol class="pilha"><li>Aperta a mola na madeira, sem tocar nas cordas nem nas cravelhas, com o ecrã virado para ti.</li>
+          <li>Liga-o. Se tiver vários modos, escolhe guitarra (G ou Guitar) ou cromático (C).</li>
+          <li>Toca uma corda solta de cada vez e vê que letra aparece.</li>
+          <li>Se o ponteiro estiver à esquerda, aperta. Se estiver à direita, solta. Ao meio, está afinada.</li></ol>
+        <div class="letras">${[6, 5, 4, 3, 2, 1].map(n => `<div><b>${LETRAS[n]}</b>${corda(n).nome}<small>${n}.ª</small></div>`).join("")}</div>
+        <p>Com ele não precisas do microfone da app. Usa um ou outro.</p></div></details>
       </div>
       <div class="pilha" id="durante" hidden>
         <p class="ordem" id="ordem" aria-live="polite"></p>
@@ -301,7 +320,7 @@ const ecras = {
         const fase = f => { $("#ordem").dataset.fase = f; };
         $("#antes").hidden = true; $("#durante").hidden = false;
         // a afinar, o desenho fica à vista: por baixo da agulha no telemóvel, ao lado dela no PC
-        $(matchMedia("(max-width:820px)").matches ? "#cabecaAqui" : "#cabecaLado").append($(".cabeca"));
+        $(matchMedia("(max-width:820px)").matches ? "#cabecaAqui" : "#cabecaLado").append($("#cabeca"));
         atual = 0; prontas.clear(); pintarCordas(); mostrarSom();
         fase("silencio"); semLeitura("Não toques ainda");
         escrever("#detalhe", "Estou a medir o barulho da sala. São 2 segundos.");
@@ -343,7 +362,7 @@ const ecras = {
           escrever("#detalhe", Math.abs(d) > 250
             ? `Ouvi ${Som.nomeDeMidi(Som.midiDeFreq(r.freq))}, que está longe de ${rotulo(c)}. Confirma que tocaste a corda certa.` : ok ? listaProntas() : `Cravelha da ${c.n}.ª corda: ${ondeCravelha(c.n)}.`);
         };
-      }, () => { botao.textContent = "Ligar microfone"; $("#antes").hidden = false; $("#durante").hidden = true; $("#cravelhas h3").after($(".cabeca")); atual = 0; pintarCordas(); });
+      }, () => { botao.textContent = "Ligar microfone"; $("#antes").hidden = false; $("#durante").hidden = true; $("#cravelhas h3").after($("#cabeca")); atual = 0; pintarCordas(); });
     };
   },
 
