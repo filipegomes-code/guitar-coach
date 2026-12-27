@@ -167,7 +167,7 @@ function pararDescanso() {
   if (!descanso) return;
   clearInterval(descanso); descanso = null;
   $("#ficar")?.remove();
-  const b = $("#ligar"); if (b) b.textContent = "Começar";
+  const b = $("#ligar"); if (b) { b.textContent = "Começar"; b.parentNode.classList.remove("fixos"); }
 }
 function descansar(segundos, aoFim) {
   let n = segundos;
@@ -243,6 +243,8 @@ const ecras = {
       ${li("afinador", "Afinador", "Afina sempre antes de tocar. Cordas de nylon novas desafinam muito nos primeiros dias.")}
       ${Object.entries(AULAS).map(([id, a]) => li(id, a.nome, a.resumo, aulaFeita(id), dados.feito[id] ? `Vais na série ${dados.feito[id] + 1} de ${a.series.length}.` : "")).join("")}
     </ol></section>`;
+    vista.insertAdjacentHTML("beforeend", `<section class="pilha"><h2>Treinos à parte</h2><ol class="passos"><li><h3>Sala Si e Sol</h3>
+      <p>Para quem troca estas duas cordas. Com a guitarra ou só de ouvido.</p><a class="bt leve" href="#aula-si-sol">Abrir a sala</a></li></ol></section>`);
   },
 
   /* ---------- Afinador ---------- */
@@ -446,6 +448,7 @@ const ecras = {
   },
 
   aula1: () => aula("aula1"), aula2: () => aula("aula2"), aula3: () => aula("aula3"),
+  "aula-si-sol": () => salaSiSol(), // o nome começa por "aula" para o menu marcar o Percurso
 
   /* ---------- Progresso ---------- */
   progresso() {
@@ -457,6 +460,8 @@ const ecras = {
     const comDados = linhas.filter(l => l.total), pior = comDados.filter(l => l.erradas).sort((a, b) => b.erradas / b.total - a.erradas / a.total)[0];
     dizer(pior ? `Onde falhas mais: ${pior.c.nome}` : comDados.length ? "Ainda não falhaste nenhuma" : "Ainda não há nada para mostrar",
       pior ? `Quando te peço ${rotulo(pior.c)}, o engano mais comum é sair ${pior.pior[0]} (${pior.pior[1]} ${pior.pior[1] === 1 ? "vez" : "vezes"}).` : comDados.length ? "" : "Faz a primeira série da Aula 1 e volta cá.");
+    const trocaSiSol = pior && [rotulo(corda(2)), rotulo(corda(3))].includes(rotulo(pior.c)) && [rotulo(corda(2)), rotulo(corda(3))].includes(pior.pior[0]);
+    if (trocaSiSol) fala.insertAdjacentHTML("beforeend", `<a class="bt" href="#aula-si-sol">Treinar na sala Si e Sol</a>`);
     vista.innerHTML = `<section class="pilha"><h2>Toques certos em cada corda</h2><div class="barras">${linhas.map(l => {
       const p = l.total ? Math.round(100 * l.certas / l.total) : 0;
       return `<div class="barra"><b>${rotulo(l.c)}</b><div><i style="width:${p}%"></i></div><span>${l.total ? `${l.certas} de ${l.total} (${p}%)` : "Sem toques ainda"}</span></div>`;
@@ -677,7 +682,7 @@ function aula(id) {
         ${s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
         <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
         ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
-        <div class="linha comandos"><button class="bt" id="ligar">Começar</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${barraMicro}
+        <div class="linha"><button class="bt" id="ligar">Começar</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${barraMicro}
         <p class="nota">${A.nota}</p>`}`;
     caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ir(+b.dataset.s));
     if (!aberta) return;
@@ -715,7 +720,7 @@ function aula(id) {
     } else { desenhar(); dizer(`${A.nome} feita`, `${extra} ${A.fim} <a href="#percurso">Voltar ao percurso</a>.`); sinal("certo", "Aula feita"); }
     $("#ouvi").textContent = A.pergunta;
   };
-  const botao = t => { const b = $("#ligar"); if (b) b.textContent = t; };
+  const botao = t => { const b = $("#ligar"); if (b) { b.textContent = t; b.parentNode.classList.toggle("fixos", t === "Parar"); } };
   const pronto = () => { botao("Começar"); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); };
   /* Sem auscultadores a app não ouve quem toca: só a própria pessoa sabe se tocou até ao fim */
   const confirmar = () => {
@@ -761,6 +766,7 @@ function aula(id) {
     let porAfinar = s.livre || Date.now() - dados.afinadoEm < MEIA_HORA ? [] : usa.map(corda);
     let r = [], estranhas = 0, passo = 0, dedo = 0, alvo, anterior = null, aoTocar = null, aTocar = false;
 
+    let trocas = 0; // Si em vez de Sol, ou ao contrário
     const pedir = extra => {
       if (s.livre) return dizer("Toca à vontade", "Mi, Si ou Sol, as três de baixo. Alterna o indicador com o médio.");
       alvo = corda(s.proxima ? s.proxima(passo, alvo?.n) : s.ordem[passo % s.ordem.length]);
@@ -776,7 +782,7 @@ function aula(id) {
       const minha = escuta, p = await tocarPauta(s, s.bpm * devagar, s.melodia ? "avaliar" : "aprender", q => {
         if (escuta !== minha) return;
         if (q.motivo) {
-          desde = q.parou; repetidas += q.repeticoes; pararEscuta();
+          desde = q.parou; repetidas += q.repeticoes; pararEscuta(); $("#ouvi").textContent = "";
           dizer("Descansa um bocadinho", `${q.motivo} Quando carregares em Começar, continuas no mesmo sítio.`);
           if (devagar === 1) ajudar("Isto está a custar, e é normal. Experimenta mais devagar. Também conta para passar.", "Tocar mais devagar", () => { devagar = 0.75; comecar(); });
           // já foi devagar e continua preso: pode ser o microfone, e isso não deve travar quem tocou bem
@@ -785,6 +791,7 @@ function aula(id) {
             if (++desde * 4 < fimPauta.inicio + fimPauta.dur) return comecar();
             passar("Chegaste ao fim. Volta depois ao bocado que ficou por fazer.");
           });
+          $("#ajuda").scrollIntoView({ block: "nearest" }); // no telemóvel ficava abaixo do ecrã
           return;
         }
         if (q.repeticoes >= 0) {
@@ -842,6 +849,7 @@ function aula(id) {
         return;
       }
       const reg = dados.cordas[alvo.n] ||= { certas: 0, erros: {} }, certa = ouvida === alvo;
+      if (!certa && [2, 3].includes(alvo.n) && [2, 3].includes(ouvida.n)) trocas++;
       r.push(certa); dedo++;
       anterior = certa ? alvo : null;
       if (certa) { reg.certas++; passo++; $("#ouvi").textContent = `Certo, saiu ${alvo.nome}.`; sinal("certo", "Certo", 1500); }
@@ -855,7 +863,8 @@ function aula(id) {
       if (!dados.dias.includes(hoje)) dados.dias.push(hoje);
       guardar(); mostrar(r);
       if (Aulas.passou(r, s.minimo)) return passar(`${r.filter(Boolean).length} certas em ${r.length} toques.`);
-      if (!Aulas.estaACustar(r)) ajudar();
+      if (trocas >= 3) ajudar("Andas a trocar o Si com o Sol, e é muito comum. Há uma sala só para treinar isso.", "Ir para a sala Si e Sol", () => { location.hash = "aula-si-sol"; });
+      else if (!Aulas.estaACustar(r)) ajudar();
       else if (serie > 1) ajudar("Isto está a custar, e é normal. Volta um passo atrás por um bocado.", `Voltar a "${SERIES[serie - 1].curto}"`, () => ir(serie - 1));
       if (certa) return pedir();
       marcar(alvo.n, "alvo", ouvida.n); dizer(`Outra vez: toca ${rotulo(alvo)}`, `Com o ${dedo % 2 ? "médio (m)" : "indicador (i)"}.`);
