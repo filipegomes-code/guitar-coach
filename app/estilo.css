@@ -84,7 +84,7 @@ figcaption b{display:block;color:var(--pau);font-size:18px}
 .medidor.vazio i{opacity:0}
 .medidor.vazio{opacity:.6}
 .som{font-weight:600;padding:12px 16px;border-radius:10px;background:var(--claro)}
-.som:empty{display:none}
+.som:empty,.longe:empty{display:none}
 .som.bom{color:var(--verde);background:none;padding:0}
 .som.fraco,.som.barulho,.som.nada{background:var(--abeto)}
 .mola{border:2px solid var(--pau);border-radius:10px;padding:0 18px}

@@ -262,8 +262,9 @@ const ecras = {
         ${desenhoMola}
         <ol class="pilha"><li>Aperta a mola na madeira, sem tocar nas cordas nem nas cravelhas, com o ecrã virado para ti.</li>
           <li>Liga-o. Se tiver vários modos, escolhe guitarra (G ou Guitar) ou cromático (C).</li>
-          <li>Toca uma corda solta de cada vez e vê que letra aparece.</li>
-          <li>Se o ponteiro estiver à esquerda, aperta. Se estiver à direita, solta. Ao meio, está afinada.</li></ol>
+          <li>Toca uma corda solta de cada vez e vê que letra aparece. Tem de ser a letra dessa corda, na lista aqui em baixo.</li>
+          <li>Se o ponteiro estiver à esquerda, aperta. Se estiver à direita, solta. Ao meio e com a letra certa, está afinada.</li>
+          <li>Cuidado: ele também fica verde noutra letra. Se tocas o Sol e aparece A, a corda está alta demais. Solta até aparecer G.</li></ol>
         <div class="letras">${[6, 5, 4, 3, 2, 1].map(n => `<div><b>${LETRAS[n]}</b>${corda(n).nome}<small>${n}.ª</small></div>`).join("")}</div>
         <p>Com ele não precisas do microfone da app. Usa um ou outro.</p></div></details>
       </div>
@@ -271,6 +272,7 @@ const ecras = {
         <p class="ordem" id="ordem" aria-live="polite"></p>
         <div class="medidor vazio" id="medidor"><i id="agulha"></i></div>
         <div class="escala"><span>Grave demais, aperta</span><span>Aguda demais, solta</span></div>
+        <p class="longe" id="longe"></p>
         <p class="som" id="som" role="status"></p>
         <div id="cabecaAqui"></div>
         <p id="detalhe"></p>
@@ -291,7 +293,7 @@ const ecras = {
       $("#k" + n).setAttribute("class", classe);
     });
     const ordem = (t, ok) => { escrever("#ordem", t); $("#ordem").classList.toggle("ok", !!ok); medidor.classList.toggle("ok", !!ok); };
-    const semLeitura = t => { ordem(t); medidor.classList.add("vazio"); };
+    const semLeitura = t => { ordem(t); escrever("#longe", ""); medidor.classList.add("vazio"); };
     const listaProntas = () => {
       const t = [6, 5, 4, 3, 2, 1].filter(n => prontas.has(n)).map(n => rotulo(corda(n)));
       return t.length === 6 ? "As seis cordas já passaram pela nota certa. Volta à primeira que afinaste e confirma, porque mexer numa altera as outras."
@@ -302,6 +304,14 @@ const ecras = {
       fraco: "O som chega fraco. Chega-te mais perto do microfone.",
       barulho: "Há muito barulho aqui. Procura um sítio mais calmo ou chega-te mais perto do microfone.",
       nada: "Não estou a ouvir nenhuma corda. Toca com mais força ou chega-te mais perto do microfone.",
+    };
+    // A agulha é mais sensível ao meio e chega a 3 meios-tons: vê-se a corda a aproximar-se mesmo de longe
+    const posAgulha = d => 50 + Math.max(-49, Math.min(49, 49 * Math.asinh(d / 15) / Math.asinh(300 / 15)));
+    // Um afinador de mola fica verde em qualquer nota, por isso digo também que nota está a soar
+    const distancia = (d, freq, c) => {
+      const m = Math.round(Math.abs(d) / 50) / 2, quanto = m <= 0.5 ? "menos de um meio-tom" : m === 1 ? "um meio-tom" : `${String(m).replace(".", ",")} meios-tons`;
+      const ouvi = Som.nomeDeMidi(Som.midiDeFreq(freq)), certa = Som.nomeDeMidi(Som.midiDeFreq(c.freq));
+      return `Está ${m <= 0.5 ? "" : "cerca de "}${quanto} ${d < 0 ? "abaixo" : "acima"}${ouvi === certa ? "" : `: soa a ${ouvi} e tem de ser ${certa}`}. ${d < 0 ? "Aperta" : "Solta"} aos poucos, até a agulha chegar ao meio.`;
     };
     const mostrarSom = tipo => { $("#som").className = "som " + (tipo || ""); escrever("#som", SOM[tipo] || ""); };
 
@@ -370,11 +380,12 @@ const ecras = {
           if (erradas > 6) prontas.delete(c.n); // estava afinada e deixou de estar
           pintarCordas();
           medidor.classList.remove("vazio");
-          $("#agulha").style.left = 50 + Math.max(-49, Math.min(49, d)) + "%";
+          $("#agulha").style.left = posAgulha(d) + "%";
           ultimaOrdem = ok ? "Afinada" : d < 0 ? (d < -15 ? "Aperta" : "Aperta só um bocadinho") : d > 15 ? "Solta" : "Solta só um bocadinho";
           ordem(ultimaOrdem, ok);
           escrever("#detalhe", Math.abs(d) > 250
             ? `Ouvi ${Som.nomeDeMidi(Som.midiDeFreq(r.freq))}, que está longe de ${rotulo(c)}. Confirma que tocaste a corda certa.` : ok ? listaProntas() : `Cravelha da ${c.n}.ª corda: ${ondeCravelha(c.n)}.`);
+          escrever("#longe", Math.abs(d) > 40 ? distancia(d, r.freq, c) : "");
         };
       }, () => { botao.textContent = "Ligar microfone"; $("#antes").hidden = false; $("#durante").hidden = true; duvida = []; $("#cravelhas h3").after($("#cabeca")); atual = 0; pintarCordas(); });
     };
