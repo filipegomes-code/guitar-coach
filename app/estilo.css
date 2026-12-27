@@ -82,9 +82,26 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
 .series button{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--linha);background:#fff;cursor:pointer}
 .series button[aria-current]{border-color:var(--pau);background:var(--pau);color:#fff}
 .series button:disabled{color:var(--suave);background:var(--claro);cursor:not-allowed}
-.contas{display:flex;gap:8px}
+.contas{display:flex;flex-wrap:wrap;gap:8px}
 .contas i{width:34px;height:34px;border-radius:50%;border:3px solid var(--verde)}
 .contas i.on{background:var(--verde)}
+
+.contas i.mau{border-color:var(--suave);border-style:dashed}
+.avanco{height:10px;max-width:420px;border-radius:5px;background:var(--linha);overflow:hidden}
+.avanco i{display:block;height:100%;width:0;background:var(--verde)}
+.ajuda{background:var(--claro);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
+
+.contagem{display:grid;grid-template-columns:repeat(4,1fr);max-width:420px;gap:8px;text-align:center;font-size:30px;font-weight:700;line-height:1.7}
+.contagem b{border-radius:10px;background:var(--claro)}
+.contagem b.on{background:var(--pau);color:#fff}
+.pauta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;list-style:none;padding:0}
+.pauta li{display:flex;gap:4px;border-left:3px solid var(--pau);padding-left:5px;max-width:none}
+.pauta span{flex:1 1 0;border-radius:8px;background:var(--claro);padding:6px 2px;text-align:center;font-weight:600;font-size:16px;line-height:1.2;min-height:50px;overflow:hidden}
+.pauta small{display:block;font-size:11px;font-weight:500}
+.pauta .agora{box-shadow:inset 0 0 0 3px var(--pau)}
+.pauta .certo{background:var(--verde);color:#fff}
+.pauta .cedo,.pauta .tarde{background:var(--abeto)}
+.pauta .corda{background:var(--rubro);color:#fff}
 
 .barras{display:grid;gap:18px}
 .barra{display:grid;grid-template-columns:110px minmax(0,1fr) 170px;gap:16px;align-items:center}

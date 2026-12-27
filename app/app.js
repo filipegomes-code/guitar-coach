@@ -13,9 +13,10 @@ const rotulo = c => `${c.nome} (${c.n}.ª)`;
 
 /* ---------- Dados guardados neste browser ---------- */
 const CHAVE = "guitar-coach-1";
-const VAZIO = () => ({ postura: [], nomes: false, series: 0, cordas: {}, dias: [], micro: "" });
+const VAZIO = () => ({ postura: [], nomes: false, nomesFase: 0, feito: null, afinadoEm: 0, atraso: 0.08, cordas: {}, dias: [], micro: "" });
 let dados = VAZIO();
 try { dados = { ...dados, ...JSON.parse(localStorage.getItem(CHAVE) || "{}") }; } catch {}
+dados.feito ||= { aula1: Aulas.daVersao1(dados.series), aula2: 0, aula3: 0 };
 const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch {} };
 
 /* ---------- Palco: as seis cordas ---------- */
@@ -68,8 +69,8 @@ $("#botoesCordas").addEventListener("click", e => {
 const VIDEOS = {
   afinar: { id: "YwQfDX4INDY", de: 118, ate: 290, titulo: "Afinar, corda a corda", quem: "Dirceu Reis, em português do Brasil", nota: "Ele usa uma app no telemóvel. O gesto nas cravelhas é o mesmo com o afinador daqui." },
   postura: { id: "oJjrZRh0LPg", de: 275, ate: 515, titulo: "A postura clássica", quem: "Luciano Morais, em português do Brasil", nota: "Começa na parte do banquinho e explica porque é que a perna esquerda fica mais à frente." },
-  apoiado: { id: "gwcfmVZetJk", de: 104, ate: 350, titulo: "Toque apoiado, indicador e médio", quem: "Violão Criativo, em português do Brasil", nota: "É o exercício desta aula: quatro toques em cada corda. Ele pousa o polegar na 3.ª corda. Aqui pousa-o na 6.ª, para deixares o Sol livre." },
-  toques: { id: "vVRmE4GipMc", de: 19, ate: 75, titulo: "Com apoio e sem apoio", quem: "Peter Vogel, em inglês", nota: "Um minuto para ver a diferença. Nesta aula usas o toque com apoio, a que ele chama rest stroke." },
+  semApoio: { id: "VoTnWActAvE", de: 157, ate: 292, titulo: "O toque sem apoio, com o polegar pousado", quem: "Bradford Werner, em inglês", nota: "É o que fazes nesta aula: polegar na 6.ª corda, dedos a puxar para a palma. Também mostra como contar enquanto tocas." },
+  toques: { id: "vVRmE4GipMc", de: 19, ate: 75, titulo: "Com apoio e sem apoio", quem: "Peter Vogel, em inglês", nota: "Um minuto para ver a diferença. Nesta aula usas o toque sem apoio, a que ele chama free stroke." },
 };
 const emFicheiro = location.protocol === "file:"; // o YouTube não toca dentro de páginas abertas como ficheiro
 function video(chave) {
@@ -105,13 +106,13 @@ async function ouvir(aoReceber, aoParar) {
   caixa.innerHTML = "";
   try {
     let processar = null, visto = 0;
-    const sr = await Micro.ligar(x => {
+    const sr = await Micro.ligar((x, fim) => {
       const n = Som.rms(x), barra = $("#nivel");
       if (barra) barra.style.width = Math.min(100, Math.max(0, 100 + 28 * Math.log10(n + 1e-6))) + "%";
       if (n > 0.002) visto = performance.now();
       const aviso = $("#fraco");
       if (aviso) aviso.hidden = performance.now() - visto < 6000;
-      processar?.(x);
+      processar?.(x, fim);
     }, dados.micro);
     if (meu !== pedido) return Micro.desligar();
     visto = performance.now();
@@ -136,6 +137,7 @@ async function ouvir(aoReceber, aoParar) {
 }
 function pararEscuta() {
   pedido++;
+  pararBanda();
   Micro.desligar();
   document.body.classList.remove("a-ouvir");
   manterLuz(false);
@@ -152,7 +154,7 @@ async function manterLuz(sim) {
     if (querLuz) luz = l; else l?.release();
   } catch {} // com pouca bateria o telemóvel pode recusar; a app funciona na mesma
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden && escuta) pararEscuta(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && (escuta || banda)) pararEscuta(); });
 const barraMicro = `<div id="erroMicro"></div>
   <div class="linha"><span class="nota">Som do microfone</span><div class="nivel"><i id="nivel"></i></div><select id="micros" aria-label="Escolher microfone" hidden></select></div>
   <p class="nota" id="fraco" hidden>Quase não ouço nada. Aproxima a guitarra do microfone ou sobe o volume dele nas definições de som.</p>`;
@@ -167,17 +169,16 @@ const POSTURA = [
   ["Mão esquerda livre", "Se a guitarra cair quando a largas, volta ao primeiro ponto. É a caixa que se segura, não o braço."],
 ];
 const aula0Feita = () => dados.nomes && dados.postura.length === POSTURA.length;
-const aula1Feita = () => dados.series >= SERIES.length;
 const ecras = {
   percurso() {
-    const passo = !aula0Feita() ? "aula0" : !aula1Feita() ? "aula1" : "progresso";
+    const passo = !aula0Feita() ? "aula0" : Object.keys(AULAS).find(id => !aulaFeita(id)) || "progresso";
     dizer("Aprende as cordas, uma de cada vez", "Toca numa corda do ecrã para a ouvires. A de cima é a mais grossa, tal como a vês quando tens a guitarra ao colo.");
     const li = (id, nome, texto, feito, estado) => `<li><h3>${nome}</h3><p>${texto} ${feito ? `<span class="feito">Feita.</span>` : estado || ""}</p>
       <a class="bt ${id === passo ? "" : "leve"}" href="#${id}">${feito ? "Rever" : "Abrir"} ${nome === "Afinador" ? "o afinador" : "a " + nome}</a></li>`;
     vista.innerHTML = `<section class="pilha"><h2>O teu percurso</h2><ol class="passos">
       ${li("aula0", "Aula 0", "Como te sentas, como seguras a guitarra e como se chamam as cordas.", aula0Feita())}
       ${li("afinador", "Afinador", "Afina sempre antes de tocar. Cordas de nylon novas desafinam muito nos primeiros dias.")}
-      ${li("aula1", "Aula 1", "Tocar Mi, Si e Sol soltas, só com a mão direita.", aula1Feita(), dados.series ? `Vais na série ${dados.series + 1} de ${SERIES.length}.` : "")}
+      ${Object.entries(AULAS).map(([id, a]) => li(id, a.nome, a.resumo, aulaFeita(id), dados.feito[id] ? `Vais na série ${dados.feito[id] + 1} de ${a.series.length}.` : "")).join("")}
     </ol></section>`;
   },
 
@@ -222,7 +223,7 @@ const ecras = {
           if (ultima !== c.n) { ultima = c.n; certas = 0; vibrar(c.n); if (!fixa) dizer(rotulo(c), "É a corda que estou a ouvir. Se tocaste outra, carrega no nome dela."); }
           const ok = Math.abs(d) <= 5;
           certas = ok ? certas + 1 : 0;
-          if (certas > 6) prontas.add(c.n);
+          if (certas > 6) { prontas.add(c.n); if (prontas.size === 6) { dados.afinadoEm = Date.now(); guardar(); } }
           marcar(c.n, prontas.has(c.n) && ok ? "certa" : "alvo");
           $("#agulha").style.left = 50 + Math.max(-49, Math.min(49, d)) + "%";
           ordem(ok ? "Afinada" : d < 0 ? (d < -15 ? "Aperta" : "Aperta só um bocadinho") : d > 15 ? "Solta" : "Solta só um bocadinho", ok);
@@ -255,39 +256,46 @@ const ecras = {
     vista.querySelectorAll("input").forEach(i => i.onchange = () => {
       dados.postura = [...vista.querySelectorAll("input:checked")].map(x => +x.value); guardar(); resumo();
     });
-    const META = 8, teste = $("#teste"), botoes = $("#botoesCordas");
-    let seguidas, alvo;
+    const teste = $("#teste"), botoes = $("#botoesCordas");
+    const FASES = [
+      { cordas: [1, 2, 3], de: 6, precisa: 5, nome: "as três finas" },
+      { cordas: [4, 5, 6], de: 6, precisa: 5, nome: "as três grossas" },
+      { cordas: [1, 2, 3, 4, 5, 6], de: 10, precisa: 8, nome: "as seis" },
+    ];
+    let fase, respostas, alvo;
     const resumo = () => {
       if (!$("#comecar")) return;
-      $("#estado0").innerHTML = aula0Feita() ? `<span class="feito">Aula 0 feita.</span>` : dados.nomes ? "Já sabes os nomes. Falta assinalares todos os pontos da postura." : `Acerta em ${META} seguidas, sem os nomes à vista.`;
+      const f = FASES[dados.nomesFase] || FASES[2];
+      $("#estado0").innerHTML = aula0Feita() ? `<span class="feito">Aula 0 feita.</span>` : dados.nomes ? "Já sabes os nomes. Falta assinalares todos os pontos da postura."
+        : `Parte ${dados.nomesFase + 1} de 3: ${f.nome}, sem os nomes à vista. Passas quando acertares ${f.precisa} das últimas ${f.de}.`;
       $("#seguir").hidden = !aula0Feita();
     };
     const parado0 = () => {
       botoes.classList.remove("mudo"); aoTocarCorda = null; marcar(0);
-      teste.innerHTML = `<p id="estado0"></p><div class="linha"><button class="bt" id="comecar">${dados.nomes ? "Repetir o teste" : "Fazer o teste"}</button><a class="bt" id="seguir" href="#afinador">Seguir para o afinador</a></div>`;
+      teste.innerHTML = `<p id="estado0"></p><div class="linha"><button class="bt" id="comecar">${dados.nomes ? "Repetir o teste" : dados.nomesFase ? "Continuar o teste" : "Fazer o teste"}</button><a class="bt" id="seguir" href="#afinador">Seguir para o afinador</a></div>`;
       $("#comecar").onclick = comecar; resumo();
     };
     const perguntar = (extra = "") => {
-      let c; do c = CORDAS[Math.random() * 6 | 0]; while (c === alvo);
-      alvo = c;
-      const nome = c.nome === "Mi" ? (c.n === 1 ? "o Mi agudo" : "o Mi grave") : "o " + c.nome;
-      dizer(`Onde está ${nome}?`, extra + ` Tens ${seguidas} de ${META} seguidas.`);
+      const f = FASES[fase], antes = alvo;
+      do alvo = corda(f.cordas[Math.random() * f.cordas.length | 0]); while (alvo === antes);
+      const nome = alvo.nome === "Mi" ? (alvo.n === 1 ? "o Mi agudo" : "o Mi grave") : "o " + alvo.nome;
+      dizer(`Onde está ${nome}?`, `${extra} Tens ${respostas.slice(-f.de).filter(Boolean).length} certas. Precisas de ${f.precisa} nas últimas ${f.de}.`);
     };
     const comecar = () => {
-      seguidas = 0; alvo = null; botoes.classList.add("mudo"); marcar(0);
-      teste.innerHTML = `<p>Responde carregando nas cordas, lá em cima.</p><button class="bt leve" id="parar">Parar o teste</button>`;
+      fase = dados.nomes ? 2 : dados.nomesFase; respostas = []; alvo = null; botoes.classList.add("mudo"); marcar(0);
+      teste.innerHTML = `<p>Responde carregando nas cordas, lá em cima. Agora são só ${FASES[fase].nome}.</p><button class="bt leve" id="parar">Parar o teste</button>`;
       $("#parar").onclick = () => { ecras.aula0(); };
       aoTocarCorda = c => {
         vibrar(c.n); Micro.tocar(c.freq);
-        if (c === alvo) {
-          if (++seguidas === META) {
-            dados.nomes = true; guardar(); parado0();
-            return dizer("Já sabes os nomes das cordas", aula0Feita() ? "Aula 0 feita. A seguir, afina a guitarra." : "Falta só assinalares os pontos da postura.");
-          }
-          return perguntar("Certo.");
-        }
-        seguidas = 0;
-        perguntar(`Essa era a ${c.n}.ª, ${c.nome}. A que pedi é a ${alvo.n}.ª. Vamos a outra.`);
+        const f = FASES[fase], certa = c === alvo;
+        respostas.push(certa);
+        if (!certa) return perguntar(`Essa era a ${c.n}.ª, ${c.nome}. A que pedi é a ${alvo.n}.ª. Vamos a outra.`);
+        if (respostas.slice(-f.de).filter(Boolean).length < f.precisa) return perguntar("Certo.");
+        dados.nomesFase = Math.max(dados.nomesFase, fase + 1);
+        if (fase === 2) dados.nomes = true;
+        guardar(); parado0();
+        if (fase < 2) return dizer(`Já sabes ${f.nome}`, `A seguir: ${FASES[fase + 1].nome}. Os nomes voltaram a aparecer, para os veres antes de continuares.`);
+        dizer("Já sabes os nomes das cordas", aula0Feita() ? "Aula 0 feita. A seguir, afina a guitarra." : "Falta só assinalares os pontos da postura.");
       };
       perguntar();
       $("#palco").scrollIntoView();
@@ -295,79 +303,7 @@ const ecras = {
     parado0();
   },
 
-  /* ---------- Aula 1 ---------- */
-  aula1() {
-    let serie = Math.min(dados.series, SERIES.length - 1);
-    dizer("Aula 1: Mi, Si e Sol", "Três cordas soltas, só com a mão direita. Eu ouço e digo-te que nota saiu.");
-    vista.innerHTML = `<div class="duas"><section class="pilha" id="exercicio"></section>
-      <section class="pilha"><h2>Como se toca</h2><ol class="pilha">
-        <li>Pousa o polegar (p) na 6.ª corda, sem carregar. Serve de âncora.</li>
-        <li>Toca com a ponta do indicador (i), a puxar para dentro, na direção da palma.</li>
-        <li>O dedo só para quando pousa na corda de cima. É o toque com apoio.</li>
-        <li>No toque seguinte usa o médio (m). Depois outra vez o indicador, e assim sempre.</li>
-        <li>Devagar. Deixa cada nota soar antes de tocares a seguinte.</li></ol></section></div>
-      <section class="duas">${video("apoiado")}${video("toques")}</section>`;
-    const caixa = $("#exercicio");
-    const desenhar = () => {
-      const s = SERIES[serie];
-      caixa.innerHTML = `<h2>${s.titulo}</h2>
-        <ol class="series">${SERIES.map((x, i) => `<li><button data-s="${i}" ${i > dados.series ? "disabled" : ""} ${i === serie ? "aria-current=true" : ""}>${x.curto}</button></li>`).join("")}</ol>
-        ${aula0Feita() ? `<p>${s.texto} Passas quando acertares ${s.meta} seguidas.</p>
-          <div class="contas" id="contas"></div><p id="ouvi" class="nota">Afina a guitarra antes de começar.</p>
-          <div class="linha"><button class="bt" id="ligar">Começar</button><a href="#afinador">Abrir o afinador</a></div>${barraMicro}
-          <p class="nota">Pelo som consigo saber a nota, mas não o dedo que usaste. Alternar i e m é contigo.</p>`
-        : `<p>Primeiro acaba a Aula 0: assinala a postura e passa o teste dos nomes das cordas.</p><a class="bt" href="#aula0">Abrir a Aula 0</a>`}`;
-      caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { pararEscuta(); serie = +b.dataset.s; desenhar(); });
-      if (aula0Feita()) { contas(0); $("#ligar").onclick = comecar; }
-    };
-    const contas = n => { $("#contas").innerHTML = Array.from({ length: SERIES[serie].meta }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join(""); };
-    const comecar = async () => {
-      if (escuta) return pararEscuta();
-      const s = SERIES[serie]; let seguidas = 0, estranhas = 0, passo = 0, dedo = 0, alvo;
-      const pedir = () => {
-        alvo = corda(s.proxima(passo, alvo?.n));
-        marcar(alvo.n, "alvo");
-        dizer(`Toca ${rotulo(alvo)}`, `Com o ${dedo % 2 ? "médio (m)" : "indicador (i)"}. Tens ${seguidas} de ${s.meta} seguidas.`);
-        contas(seguidas);
-      };
-      const nota = o => {
-        const ouvida = CORDAS.find(c => Math.abs(Som.cents(o.freq, c.freq)) < 70);
-        const d = Som.cents(o.freq, alvo.freq), reg = dados.cordas[alvo.n] ||= { certas: 0, erros: {} };
-        // Numa aula de cordas soltas, outra nota qualquer é guitarra desafinada ou erro meu a ouvir: não conta contra ele
-        if (!ouvida) {
-          $("#ouvi").textContent = ++estranhas < 3 ? "Não percebi bem essa. Não conta, toca outra vez."
-            : "Continuo a ouvir notas que não são de nenhuma corda solta. O mais certo é a guitarra estar desafinada: passa no afinador.";
-          return;
-        }
-        estranhas = 0;
-        vibrar(ouvida.n);
-        if (ouvida === alvo) {
-          reg.certas++; seguidas++; passo++; dedo++;
-          $("#ouvi").textContent = Math.abs(d) > 20 ? `Certo, é ${alvo.nome}, mas a corda está um pouco desafinada. Passa no afinador quando acabares.` : `Certo, saiu ${alvo.nome}.`;
-        } else {
-          const nome = rotulo(ouvida);
-          reg.erros[nome] = (reg.erros[nome] || 0) + 1; seguidas = 0; dedo++;
-          $("#ouvi").textContent = `Saiu ${nome}. A que pedi está ${ouvida.n < alvo.n ? "mais acima" : "mais abaixo"}. A contagem volta a zero.`;
-        }
-        const hoje = new Date().toLocaleDateString("sv");
-        if (!dados.dias.includes(hoje)) dados.dias.push(hoje);
-        if (seguidas < s.meta) { guardar(); return pedir(); }
-        dados.series = Math.max(dados.series, serie + 1); guardar();
-        pararEscuta();
-        if (serie + 1 < SERIES.length) { serie++; desenhar(); dizer("Série passada", `A seguir: ${SERIES[serie].titulo}. Descansa a mão um bocado antes de continuares.`); }
-        else { desenhar(); contas(s.meta); dizer("Aula 1 feita", `Já encontras Mi, Si e Sol sem te enganares. <a href="#progresso">Vê onde falhaste mais</a>.`); }
-      };
-      $("#ligar").textContent = "A ligar";
-      const ligou = await ouvir(sr => {
-        const det = new Som.DetetorDeNotas(sr, o => { if (escuta) nota(o); });
-        pedir();
-        aoTocarCorda = c => { vibrar(c.n); Micro.tocar(c.freq); det.limpar(); };
-        return x => det.receber(x);
-      }, () => { aoTocarCorda = null; marcar(0); const b = $("#ligar"); if (b) b.textContent = "Começar"; });
-      if (ligou && escuta) { $("#ligar").textContent = "Parar"; $("#ouvi").textContent = "Estou a ouvir."; }
-    };
-    desenhar();
-  },
+  aula1: () => aula("aula1"), aula2: () => aula("aula2"), aula3: () => aula("aula3"),
 
   /* ---------- Progresso ---------- */
   progresso() {
@@ -383,31 +319,290 @@ const ecras = {
       const p = l.total ? Math.round(100 * l.certas / l.total) : 0;
       return `<div class="barra"><b>${rotulo(l.c)}</b><div><i style="width:${p}%"></i></div><span>${l.total ? `${l.certas} de ${l.total} (${p}%)` : "Sem toques ainda"}</span></div>`;
     }).join("")}</div>
-      <p>Aula 1: ${Math.min(dados.series, SERIES.length)} de ${SERIES.length} séries passadas. ${dados.dias.length ? `Treinaste em ${dados.dias.length} ${dados.dias.length === 1 ? "dia" : "dias"}.` : ""}</p></section>
+      <p>${Object.entries(AULAS).map(([id, a]) => `${a.nome}: ${dados.feito[id]} de ${a.series.length} séries passadas.`).join(" ")} ${dados.dias.length ? `Treinaste em ${dados.dias.length} ${dados.dias.length === 1 ? "dia" : "dias"}.` : ""}</p></section>
       <section class="pilha"><h2>Os teus dados</h2><p>Ficam só neste browser, neste aparelho. O som do microfone é analisado na hora e nunca é gravado.</p>
       <div class="linha" id="apagar"><button class="bt leve">Apagar o progresso</button></div></section>`;
     $("#apagar button").onclick = () => {
       $("#apagar").innerHTML = `<span>Apagas tudo e voltas ao início. Não dá para recuperar.</span><button class="bt" id="sim">Apagar o progresso</button><button class="bt leve" id="nao">Cancelar</button>`;
-      $("#sim").onclick = () => { const m = dados.micro; dados = VAZIO(); dados.micro = m; guardar(); ecras.progresso(); };
+      $("#sim").onclick = () => { const m = dados.micro; dados = VAZIO(); dados.feito = { aula1: 0, aula2: 0, aula3: 0 }; dados.micro = m; guardar(); ecras.progresso(); };
       $("#nao").onclick = ecras.progresso;
     };
   },
 };
 
-const sorteio = (_, antes) => { let n; do n = 1 + (Math.random() * 3 | 0); while (n === antes && Math.random() < 0.7); return n; };
-const SERIES = [
-  { curto: "Mi", titulo: "Só o Mi", texto: "Toca a 1.ª corda, a mais fina.", meta: 4, proxima: () => 1 },
-  { curto: "Si", titulo: "Só o Si", texto: "Toca a 2.ª corda.", meta: 4, proxima: () => 2 },
-  { curto: "Sol", titulo: "Só o Sol", texto: "Toca a 3.ª corda.", meta: 4, proxima: () => 3 },
-  { curto: "Por ordem", titulo: "Mi, Si, Sol, por ordem", texto: "Uma nota em cada corda, sempre pela mesma ordem.", meta: 9, proxima: p => 1 + p % 3 },
-  { curto: "Misturadas", titulo: "As três misturadas", texto: "Peço uma corda ao calhas e tu encontra-la.", meta: 10, proxima: sorteio },
-];
+/* ---------- Aulas com a guitarra ---------- */
+const AULAS = {
+  aula1: {
+    nome: "Aula 1", titulo: "Aula 1: Mi, Si e Sol", resumo: "Tocar Mi, Si e Sol soltas, só com a mão direita.", series: Aulas.AULA1,
+    intro: "Três cordas soltas, só com a mão direita. Eu ouço e digo-te que nota saiu.",
+    fim: "Já encontras Mi, Si e Sol. A seguir, a Aula 2 junta a batida.",
+    lado: () => `<section class="pilha"><h2>Como se toca</h2><ol class="pilha">
+      <li>Pousa o polegar (p) na 6.ª corda, sem carregar. Serve de âncora.</li>
+      <li>Toca com a ponta do indicador (i), a puxar para dentro, na direção da palma.</li>
+      <li>O dedo passa à frente da corda seguinte sem lhe tocar. É o toque sem apoio.</li>
+      <li>Se a corda estalar, estás a puxá-la para fora. Puxa com menos força e mais na direção da palma.</li>
+      <li>No toque seguinte usa o médio (m). Depois outra vez o indicador, e assim sempre.</li>
+      <li>Devagar. Deixa cada nota soar antes de tocares a seguinte.</li></ol></section>`,
+    videos: ["semApoio", "toques"],
+    nota: "Pelo som consigo saber a nota, mas não o dedo que usaste. Alternar i e m é contigo.",
+    pergunta: "Alternaste sempre os dedos? A mão está solta? Se te dói alguma coisa, para por hoje.",
+  },
+  aula2: {
+    nome: "Aula 2", titulo: "Aula 2: tocar com a batida", resumo: "As mesmas três cordas, agora a tempo.", series: Aulas.AULA2, antes: "aula1",
+    intro: "As mesmas três cordas, agora a tempo. A app conta até 4 antes de começares.",
+    fim: "Já tocas a tempo. A seguir, a tua primeira música.",
+    lado: () => `<section class="pilha"><h2>Como se conta</h2><ol class="pilha">
+      <li>Ouve as quatro batidas de entrada e conta em voz alta: 1, 2, 3, 4.</li>
+      <li>Toca ao mesmo tempo que a batida, não depois dela.</li>
+      <li>Cada retângulo é uma nota. O que é duas vezes mais largo dura duas batidas.</li>
+      <li>Se te perderes, não pares. Espera pelo próximo 1 e entra aí.</li></ol></section>`,
+    videos: [],
+    nota: "O som demora a chegar ao microfone, e cada aparelho tem o seu atraso. Por isso vejo se manténs o tempo certo entre as notas. Se tocares sempre um bocadinho tarde, não dou por isso.",
+    pergunta: "Contaste em voz alta? Continuaste a alternar os dedos?",
+  },
+  aula3: {
+    nome: "Aula 3", titulo: "Aula 3: a primeira música", resumo: "Uma música pequena, só com Mi, Si e Sol soltas.", series: Aulas.AULA3, antes: "aula2",
+    intro: "Uma música pequena, feita para estas três cordas. No fim, a app toca a melodia por cima da tua parte.",
+    fim: "Tocaste uma música inteira. Volta a ela sempre que quiseres aquecer.",
+    lado: () => `<section class="pilha"><h2>Antes de começares</h2><ol class="pilha">
+      <li>Carrega em "Ouvir como soa" e segue as notas com os olhos.</li>
+      <li>Diz os nomes em voz alta, a tempo, sem tocar.</li>
+      <li>Repara que a mão vai sempre para a corda do lado. Nunca salta uma.</li>
+      <li>Um engano não estraga a música. Continua até ao fim.</li></ol></section>`,
+    videos: [],
+    nota: "Deixa as cordas soar umas por cima das outras.",
+    pergunta: "Conseguiste não parar quando te enganaste? É isso que faz uma música.",
+  },
+};
+const aulaFeita = id => dados.feito[id] >= AULAS[id].series.length;
+const MEIA_HORA = 30 * 60e3;
+
+/* ---------- Banda: batida, pauta e melodia a tempo ---------- */
+let banda = null; // {parar}
+function pararBanda() { const b = banda; banda = null; Micro.calar(); b?.parar(); }
+/* modo: "ouvir" (a app toca tudo), "avaliar" (o aluno toca, com micro) ou "acompanhar" (o aluno toca, sem micro) */
+async function tocarPauta(s, bpm, modo, aoFim) {
+  await Micro.preparar();
+  const tempo = 60 / bpm, t0 = Micro.agora() + 0.4, ini = t0 + 4 * tempo;
+  const ev = Aulas.ler(s.pauta).map(e => ({ ...e, midi: corda(e.n).midi, t: ini + e.inicio * tempo }));
+  const batidas = ev.at(-1).inicio + ev.at(-1).dur, caixas = [...document.querySelectorAll("#pauta span")];
+  const conta = [...document.querySelectorAll("#contagem b")], toques = [];
+  for (let i = 0; i < batidas + 4; i++) Micro.tique(t0 + i * tempo, i % 4 === 0);
+  if (modo === "ouvir") ev.forEach(e => Micro.nota(corda(e.n).freq, e.t, e.dur * tempo, 0.8));
+  if (s.melodia) { let b = 0; for (const [m, d] of s.melodia) { Micro.nota(Som.freqDeMidi(m), ini + b * tempo, d * tempo, 0.55); b += d; } }
+  const NOMES = { cedo: "cedo", tarde: "tarde", nada: "não ouvi", estranha: "não percebi", certo: "certo" };
+  const pintar = (ate, final) => {
+    const passados = ev.filter(e => e.t + tempo * 0.5 + dados.atraso < ate);
+    const r = Aulas.avaliar(final ? ev : passados, toques, tempo, dados.atraso, CORDAS.map(c => c.midi));
+    const cedoParaDizer = !final && toques.length < 4; // ainda não sei o atraso deste aparelho
+    r.estados.forEach((x, i) => {
+      if (cedoParaDizer && (x.tipo === "cedo" || x.tipo === "tarde")) { caixas[i].lastChild.textContent = "ouvi"; return; }
+      caixas[i].className = x.tipo;
+      caixas[i].lastChild.textContent = x.tipo === "corda" ? "ouvi " + Som.nomeDeMidi(x.midi) : NOMES[x.tipo];
+    });
+    return r;
+  };
+  caixas.forEach(c => { c.className = ""; c.lastChild.textContent = ""; });
+  let vistoB = null, vistoN = -1, relogio;
+  const acabar = () => { clearInterval(relogio); conta.forEach(c => c.className = ""); caixas.forEach(c => c.classList.remove("agora")); marcar(0); };
+  relogio = setInterval(() => {
+    const t = Micro.agoraOuvido(), b = Math.floor((t - t0) / tempo);
+    if (b !== vistoB && b >= 0 && b < batidas + 4) {
+      vistoB = b;
+      conta.forEach((c, i) => c.className = i === b % 4 ? "on" : "");
+      if (modo === "avaliar") pintar(Micro.agora());
+    }
+    // a corda a tocar acende-se um pouco antes, para dar tempo de lá chegar
+    const n = ev.findLastIndex(e => e.t - tempo * 0.4 <= t);
+    if (n !== vistoN) {
+      vistoN = n;
+      caixas.forEach((c, i) => c.classList.toggle("agora", i === n));
+      if (n >= 0) { marcar(ev[n].n, "alvo"); if (modo === "ouvir") vibrar(ev[n].n); }
+    } else if (n >= 0) caixas[n].classList.add("agora");
+    if (t > ini + batidas * tempo + 0.5) {
+      let r = null;
+      if (modo === "avaliar") { const a = pintar(0, true); dados.atraso = a.atraso; guardar(); r = Aulas.resultado(a.estados); }
+      banda = null; acabar(); aoFim(r);
+    }
+  }, 25);
+  banda = { parar: acabar };
+  if (ev[0]) marcar(ev[0].n, "alvo");
+  return { ouvido: q => { toques.push(q); const c = CORDAS.find(c => c.midi === q.midi); if (c) vibrar(c.n); } };
+}
+
+function aula(id) {
+  const A = AULAS[id], SERIES = A.series;
+  const aberta = aula0Feita() && (!A.antes || aulaFeita(A.antes));
+  let serie = Math.min(dados.feito[id], SERIES.length - 1), falhas = 0, devagar = 1;
+  dizer(A.titulo, A.intro);
+  vista.innerHTML = `<div class="duas"><section class="pilha" id="exercicio"></section>${A.lado()}</div>
+    ${A.videos.length ? `<section class="duas">${A.videos.map(video).join("")}</section>` : ""}`;
+  const caixa = $("#exercicio");
+  const largura = e => `style="flex-grow:${e.dur}"`;
+  const pautaHtml = s => {
+    const compassos = [];
+    for (const e of Aulas.ler(s.pauta)) (compassos[e.inicio >> 2] ||= []).push(e);
+    return `<div class="contagem" id="contagem" aria-hidden="true"><b>1</b><b>2</b><b>3</b><b>4</b></div>
+      <ol class="pauta" id="pauta">${compassos.map(c => `<li>${c.map(e => `<span ${largura(e)}>${corda(e.n).nome}<small></small></span>`).join("")}</li>`).join("")}</ol>`;
+  };
+  const desenhar = () => {
+    const s = SERIES[serie];
+    const regra = s.livre ? "" : s.pauta ? "Passas com três em cada quatro notas certas." : `Passas com ${s.minimo} toques certos, se ${Aulas.PRECISA} dos últimos ${Aulas.JANELA} também o forem.`;
+    caixa.innerHTML = `<h2>${s.titulo}</h2>
+      <ol class="series">${SERIES.map((x, i) => `<li><button data-s="${i}" ${i > dados.feito[id] ? "disabled" : ""} ${i === serie ? "aria-current=true" : ""}>${x.curto}</button></li>`).join("")}</ol>
+      ${!aberta ? `<p>Primeiro acaba a ${!aula0Feita() ? "Aula 0: assinala a postura e passa o teste dos nomes das cordas" : AULAS[A.antes].nome}.</p><a class="bt" href="#${!aula0Feita() ? "aula0" : A.antes}">Abrir a ${!aula0Feita() ? "Aula 0" : AULAS[A.antes].nome}</a>`
+      : `<p>${s.texto} ${regra}</p>
+        ${s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
+        <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
+        ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
+        <div class="linha"><button class="bt" id="ligar">Começar</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${barraMicro}
+        <p class="nota">${A.nota}</p>`}`;
+    caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ir(+b.dataset.s));
+    if (!aberta) return;
+    if (!s.pauta) mostrar([]);
+    $("#ligar").onclick = comecar; $("#exemplo").onclick = exemplo;
+  };
+  const ir = n => { pararEscuta(); serie = n; falhas = 0; devagar = 1; desenhar(); };
+  const mostrar = r => {
+    const s = SERIES[serie];
+    $("#avanco").style.width = Math.min(100, 100 * r.filter(Boolean).length / s.minimo) + "%";
+    const u = r.slice(-Aulas.JANELA);
+    if ($("#contas")) $("#contas").innerHTML = Array.from({ length: Aulas.JANELA }, (_, i) => `<i class="${u[i] === undefined ? "" : u[i] ? "on" : "mau"}"></i>`).join("");
+  };
+  const ajudar = (texto, rotuloBt, aoCarregar) => {
+    const a = $("#ajuda"); a.hidden = !texto;
+    if (!texto) return;
+    a.innerHTML = `<p>${texto}</p><button class="bt leve">${rotuloBt}</button>`;
+    a.lastChild.onclick = aoCarregar;
+  };
+  const passar = extra => {
+    dados.feito[id] = Math.max(dados.feito[id], serie + 1); guardar();
+    pararEscuta();
+    if (serie + 1 < SERIES.length) { ir(serie + 1); dizer("Série passada", `${extra} A seguir: ${SERIES[serie].titulo}. Descansa a mão um bocado antes de continuares.`); }
+    else { desenhar(); dizer(`${A.nome} feita`, `${extra} ${A.fim} <a href="#percurso">Voltar ao percurso</a>.`); }
+    $("#ouvi").textContent = A.pergunta;
+  };
+  const botao = t => { const b = $("#ligar"); if (b) b.textContent = t; };
+
+  async function exemplo() {
+    pararEscuta(); fecharVideos();
+    const s = SERIES[serie];
+    if (s.pauta) { botao("Parar"); await tocarPauta(s, s.bpm * devagar, "ouvir", () => botao("Começar")); banda.parar = depois(banda.parar); return; }
+    await Micro.preparar();
+    const notas = (s.ordem || [1, 3, 2, 1]).slice(0, 8), n = notas.length < 3 ? Array(4).fill(notas[0]) : notas, t = Micro.agora() + 0.2;
+    const relogios = n.map((c, i) => { Micro.nota(corda(c).freq, t + i, 1.6, 0.9); return setTimeout(() => { vibrar(c); marcar(c, "alvo"); }, 200 + i * 1000); });
+    relogios.push(setTimeout(() => { banda = null; marcar(0); botao("Começar"); }, 400 + n.length * 1000));
+    botao("Parar");
+    banda = { parar: depois(() => { relogios.forEach(clearTimeout); marcar(0); }) };
+  }
+  const depois = f => () => { f(); botao("Começar"); };
+
+  async function comecar() {
+    if (escuta || banda) return pararEscuta();
+    const s = SERIES[serie];
+    ajudar();
+    if (s.melodia && !$("#fones").checked) {
+      fecharVideos(); botao("Parar"); $("#palco").scrollIntoView(); dizer("Conta e entra", "Tocas a tua parte, a app toca a melodia.");
+      await tocarPauta(s, s.bpm * devagar, "acompanhar", () => passar("Chegaste ao fim."));
+      banda.parar = depois(banda.parar);
+      return;
+    }
+    const usa = [...new Set(s.pauta ? Aulas.ler(s.pauta).map(e => e.n) : s.ordem || [1, 2, 3])];
+    let porAfinar = s.livre || Date.now() - dados.afinadoEm < MEIA_HORA ? [] : usa.map(corda);
+    let r = [], estranhas = 0, passo = 0, dedo = 0, alvo, aoTocar = null, aTocar = false;
+
+    const pedir = extra => {
+      if (s.livre) return dizer("Toca à vontade", "Mi, Si ou Sol, as três de baixo. Alterna o indicador com o médio.");
+      alvo = corda(s.proxima ? s.proxima(passo, alvo?.n) : s.ordem[passo % s.ordem.length]);
+      marcar(s.semDica ? 0 : alvo.n, "alvo");
+      dizer(`Toca ${s.semDica ? alvo.nome : rotulo(alvo)}`, `Com o ${dedo % 2 ? "médio (m)" : "indicador (i)"}.`);
+    };
+    const pedirAfinacao = () => { marcar(porAfinar[0].n, "alvo"); dizer(`Afinação: toca ${rotulo(porAfinar[0])}`, "Só para ver se a corda está no sítio. Ainda não conta."); };
+    const arrancar = async () => {
+      porAfinar = []; ajudar();
+      if (!s.pauta) return pedir();
+      if (aTocar) return;
+      aTocar = true;
+      dizer("Conta e entra", "Quatro batidas de entrada e começas no 1.");
+      const minha = escuta, p = await tocarPauta(s, s.bpm * devagar, "avaliar", q => {
+        if (escuta !== minha) return;
+        const detalhe = [[q.cedo, "cedo"], [q.tarde, "tarde"], [q.corda, "noutra corda"], [q.nada, "que não ouvi"]].filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(", ");
+        const texto = `${q.certas} de ${q.total} certas${detalhe ? " (" + detalhe + ")" : ""}.`;
+        if (q.passou) return passar(texto);
+        pararEscuta(); falhas++;
+        dizer("Quase. Tenta outra vez", texto + (q.cedo > q.tarde ? " Estás a correr: espera pela batida." : q.tarde > q.cedo ? " Estás a chegar tarde: prepara o dedo antes." : ""));
+        if (falhas >= 2 && devagar > 0.7) ajudar("Isto está a custar, e é normal. Experimenta mais devagar. Também conta para passar.", "Tocar mais devagar", () => { devagar = 0.75; comecar(); });
+      });
+      if (escuta !== minha) return;
+      aoTocar = p.ouvido;
+    };
+    const nota = (o, t) => {
+      const ouvida = CORDAS.find(c => Math.abs(Som.cents(o.freq, c.freq)) < 70);
+      if (porAfinar.length) {
+        const c = porAfinar[0], d = Som.cents(o.freq, c.freq);
+        if (Math.abs(d) <= 25) {
+          vibrar(c.n); porAfinar.shift(); $("#ouvi").textContent = `${c.nome} está afinada.`;
+          if (porAfinar.length) return pedirAfinacao();
+          dados.afinadoEm = Date.now(); guardar(); return arrancar();
+        }
+        $("#ouvi").textContent = Math.abs(d) < 250 ? `A corda está ${d < 0 ? "grave demais, aperta" : "aguda demais, solta"} um bocadinho.` : `Ouvi ${Som.nomeDeMidi(o.midi)}. Confirma que tocaste a ${c.n}.ª corda.`;
+        ajudar("Se continuar assim, passa no afinador antes de tocares.", "Começar mesmo assim", arrancar);
+        return;
+      }
+      if (s.pauta) return aoTocar?.({ t, midi: ouvida ? ouvida.midi : o.midi });
+      if (s.livre) {
+        r.push(true); mostrar(r);
+        if (ouvida) vibrar(ouvida.n);
+        $("#ouvi").textContent = ouvida ? `Saiu ${rotulo(ouvida)}.` : "Ouvi-te. Não é nenhuma corda solta, talvez falte afinar.";
+        if (r.length >= s.minimo) passar("A guitarra já soa.");
+        return;
+      }
+      // Numa aula de cordas soltas, outra nota qualquer é guitarra desafinada ou erro meu a ouvir: não conta contra ele
+      if (!ouvida) {
+        $("#ouvi").textContent = ++estranhas < 3 ? "Não percebi bem essa. Não conta, toca outra vez."
+          : "Continuo a ouvir notas que não são de nenhuma corda solta. O mais certo é a guitarra estar desafinada: passa no afinador.";
+        return;
+      }
+      estranhas = 0;
+      vibrar(ouvida.n);
+      const reg = dados.cordas[alvo.n] ||= { certas: 0, erros: {} }, certa = ouvida === alvo;
+      r.push(certa); dedo++;
+      if (certa) { reg.certas++; passo++; $("#ouvi").textContent = `Certo, saiu ${alvo.nome}.`; }
+      else {
+        const nome = rotulo(ouvida);
+        reg.erros[nome] = (reg.erros[nome] || 0) + 1;
+        $("#ouvi").textContent = `Saiu ${nome}. A que pedi está ${ouvida.n < alvo.n ? "mais acima" : "mais abaixo"}.`;
+      }
+      const hoje = new Date().toLocaleDateString("sv");
+      if (!dados.dias.includes(hoje)) dados.dias.push(hoje);
+      guardar(); mostrar(r);
+      if (Aulas.passou(r, s.minimo)) return passar(`${r.filter(Boolean).length} certas em ${r.length} toques.`);
+      if (!Aulas.estaACustar(r)) ajudar();
+      else if (serie > 1) ajudar("Isto está a custar, e é normal. Volta um passo atrás por um bocado.", `Voltar a "${SERIES[serie - 1].curto}"`, () => ir(serie - 1));
+      if (certa) return pedir();
+      marcar(alvo.n, "alvo"); dizer(`Toca ${rotulo(alvo)}`, `Com o ${dedo % 2 ? "médio (m)" : "indicador (i)"}.`);
+    };
+
+    botao("A ligar");
+    const ligou = await ouvir(sr => {
+      let inicio = 0;
+      const det = new Som.DetetorDeNotas(sr, o => { if (escuta) nota(o, inicio + o.instante); });
+      aoTocarCorda = c => { if (banda) return; vibrar(c.n); Micro.tocar(c.freq); det.limpar(); };
+      // o detetor conta amostras; aqui passa-se isso para o relógio do áudio
+      return (x, fim) => { inicio = fim - (det.total + x.length) / sr; det.receber(x); };
+    }, () => { aoTocarCorda = null; marcar(0); botao("Começar"); });
+    if (!ligou || !escuta) return;
+    botao("Parar"); $("#ouvi").textContent = "Estou a ouvir.";
+    if (porAfinar.length) pedirAfinacao(); else arrancar();
+  }
+  desenhar();
+}
 
 function abrir() {
   pararEscuta();
   aoTocarCorda = null; marcar(0); $("#botoesCordas").classList.remove("mudo");
   const id = ecras[location.hash.slice(1)] ? location.hash.slice(1) : "percurso";
-  document.querySelectorAll("nav a").forEach(a => a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  document.querySelectorAll("nav a").forEach(a => a.hash === "#" + (id.startsWith("aula") ? "percurso" : id) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   ecras[id]();
   scrollTo(0, 0);
 }

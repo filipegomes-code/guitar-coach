@@ -5,9 +5,9 @@ const Micro = (() => {
   const CODIGO = `registerProcessor("captura", class extends AudioWorkletProcessor {
     constructor() { super(); this.b = new Float32Array(1024); this.n = 0; }
     process([e]) {
-      if (e[0]) for (const v of e[0]) {
-        this.b[this.n++] = v;
-        if (this.n === 1024) { this.port.postMessage(this.b.slice()); this.n = 0; }
+      if (e[0]) for (let i = 0; i < e[0].length; i++) {
+        this.b[this.n++] = e[0][i];
+        if (this.n === 1024) { this.port.postMessage({ x: this.b.slice(), fim: currentTime + (i + 1) / sampleRate }); this.n = 0; }
       }
       return true;
     }
@@ -36,7 +36,7 @@ const Micro = (() => {
     fonte = c.createMediaStreamSource(fluxo);
     no = new AudioWorkletNode(c, "captura");
     recetor = aoReceber;
-    no.port.onmessage = e => { if (performance.now() > surdoAte) recetor?.(e.data); };
+    no.port.onmessage = e => { if (performance.now() > surdoAte) recetor?.(e.data.x, e.data.fim); };
     fonte.connect(no);
     no.connect(c.destination); // sai silêncio; só serve para o browser manter o nó a correr
     return c.sampleRate;
@@ -55,11 +55,12 @@ const Micro = (() => {
   }
   const atual = () => fluxo?.getAudioTracks()[0]?.getSettings().deviceId;
 
-  /* Toca uma corda sintetizada (Karplus-Strong). O micro fica surdo enquanto soa. */
-  async function tocar(freq) {
-    const c = await contexto(), sr = c.sampleRate, dur = 1.8;
-    surdoAte = performance.now() + 2000;
-    const b = c.createBuffer(1, sr * dur, sr), x = b.getChannelData(0);
+  /* Uma corda sintetizada (Karplus-Strong). */
+  const feitas = {};
+  function corda(freq, dur) {
+    const chave = freq.toFixed(1) + "/" + dur;
+    if (feitas[chave]) return feitas[chave];
+    const sr = ctx.sampleRate, b = ctx.createBuffer(1, sr * dur, sr), x = b.getChannelData(0);
     const N = Math.floor(sr / freq - 0.5), frac = sr / freq - 0.5 - N;
     const l = new Float32Array(N + 1);
     let v = 0;
@@ -72,8 +73,37 @@ const Micro = (() => {
     let pico = 0;
     for (const a of x) pico = Math.max(pico, Math.abs(a));
     for (let i = 0; i < x.length; i++) x[i] *= 0.6 / pico * Math.min(1, (x.length - i) / (sr * 0.3));
-    const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start();
+    return feitas[chave] = b;
   }
+
+  /* Toca já uma corda. O micro fica surdo enquanto soa. */
+  async function tocar(freq) {
+    const c = await contexto();
+    surdoAte = performance.now() + 2000;
+    const s = c.createBufferSource(); s.buffer = corda(freq, 1.8); s.connect(c.destination); s.start();
+  }
+
+  /* ---------- Som marcado para uma hora certa, no relógio do áudio ---------- */
+  let marcados = [];
+  const agora = () => ctx.currentTime;
+  /* O que se vê tem de esperar pelo que se ouve */
+  const agoraOuvido = () => ctx.currentTime - (ctx.outputLatency || 0);
+  function marcar(no, t) { marcados.push(no); no.onended = () => { marcados = marcados.filter(x => x !== no); }; no.start(t); }
+  function nota(freq, t, dur, volume = 1) {
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = corda(freq, Math.max(0.5, Math.min(3, dur * 1.1))); g.gain.value = volume;
+    s.connect(g).connect(ctx.destination); marcar(s, t);
+  }
+  /* A batida é aguda de propósito: fica acima do que o DetetorDeNotas olha e não conta como toque */
+  function tique(t, forte) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = forte ? 6500 : 5200;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(forte ? 0.25 : 0.18, t + 0.003);
+    g.gain.linearRampToValueAtTime(0, t + 0.035);
+    o.connect(g).connect(ctx.destination); marcar(o, t); o.stop(t + 0.04);
+  }
+  function calar() { for (const n of marcados) { n.onended = null; try { n.stop(); } catch {} n.disconnect(); } marcados = []; }
 
   function explicarErro(e) {
     const n = e?.name;
@@ -83,5 +113,5 @@ const Micro = (() => {
     if (n === "SemSuporte") return "Este browser não deixa usar o microfone aqui. Abre a app no Chrome ou no Edge.";
     return "Não consegui ligar o microfone (" + (n || e) + "). Tenta outra vez.";
   }
-  return { ligar, desligar, micros, atual, tocar, explicarErro };
+  return { ligar, desligar, micros, atual, tocar, explicarErro, preparar: contexto, agora, agoraOuvido, nota, tique, calar };
 })();
