@@ -192,6 +192,26 @@ const barraMicro = `<div id="erroMicro"></div>
   ${nivelMicro}
   <p class="nota" id="fraco" hidden>Quase não ouço nada. Aproxima a guitarra do microfone ou sobe o volume dele nas definições de som.</p>`;
 
+/* ---------- Desenhos do afinador ---------- */
+/* Vista de lado, mais ou menos à escala: o telemóvel fica logo a seguir aos joelhos */
+const desenhoLugar = `<svg class="lugar" viewBox="34 0 182 170" role="img" aria-label="Pessoa sentada com a guitarra e o telemóvel em cima de uma mesa à frente, a 30 a 50 centímetros da boca da guitarra">
+  <g fill="none" stroke="#2b0f1c" stroke-width="5" stroke-linecap="round"><path d="M46 62V160M46 118H98V160"/><path d="M160 112H210M202 112V160"/></g>
+  <g fill="none" stroke="#6b4d59" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="24" d="M76 64V100"/><path stroke-width="17" d="M78 105H130"/><path stroke-width="13" d="M131 106V146"/><path stroke-width="9" d="M132 150H146"/></g>
+  <circle cx="80" cy="34" r="14" fill="#6b4d59"/>
+  <rect x="98" y="54" width="17" height="50" rx="5" fill="#f2b23e" stroke="#2b0f1c" stroke-width="3"/><path d="M115 72V86" stroke="#2b0f1c" stroke-width="6"/>
+  <path d="M80 60L92 82L110 76" fill="none" stroke="#4a2435" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="none" stroke="#c4243b" stroke-width="3" stroke-linecap="round"><path d="M125 72Q130 79 125 86"/><path d="M134 67Q142 79 134 91"/><path d="M143 62Q154 79 143 96"/></g>
+  <rect x="184" y="86" width="20" height="24" fill="#dccfd3"/><path d="M168 108L181 68" stroke="#0b6b5d" stroke-width="7" stroke-linecap="round"/>
+  <path d="M118 44H176M118 38V50M176 38V50" stroke="#2b0f1c" stroke-width="2"/><text x="147" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#2b0f1c">30 a 50 cm</text></svg>`;
+/* A cabeça vista por quem tem a guitarra ao colo: os bordões ficam em cima, como nas cordas do ecrã */
+const CRAVELHAS = { 6: [230, 54], 5: [150, 62], 4: [70, 71], 3: [70, 79], 2: [150, 88], 1: [230, 96] };
+const desenhoCabeca = `<svg class="cabeca" viewBox="0 0 360 150" role="img" aria-label="Cabeça da guitarra. Em cima, a partir do braço: 6.ª, 5.ª e 4.ª. Em baixo, a partir do braço: 1.ª, 2.ª e 3.ª.">
+  <path d="M278 46H360V104H278L262 114H34Q22 114 22 102V48Q22 36 34 36H262Z" fill="#2b0f1c"/><path d="M278 46V104" stroke="#fff3d6" stroke-width="5"/>
+  <text x="352" y="138" text-anchor="end" font-size="15" fill="#6b4d59">braço</text>
+  ${Object.entries(CRAVELHAS).map(([n, [x, y]]) => `<g id="k${n}"><path class="fio" d="M360 ${y}H${x}"/><path class="eixo" d="M${x} ${y}V${n > 3 ? 32 : 118}"/>
+    <rect x="${x - 33}" y="${n > 3 ? 3 : 117}" width="66" height="30" rx="9"/><text x="${x}" y="${n > 3 ? 23 : 137}" text-anchor="middle" font-size="16" font-weight="700">${n}.ª ${corda(n).nome}</text></g>`).join("")}</svg>`;
+const ondeCravelha = n => `${n > 3 ? "em cima" : "em baixo"}, ${n === 6 || n === 1 ? "a mais perto do braço" : n === 5 || n === 2 ? "a do meio" : "a mais longe do braço"}`;
+
 /* ---------- Percurso ---------- */
 const POSTURA = [
   ["Cadeira sem braços", "Senta-te na metade da frente, com as costas direitas. As coxas ficam mais ou menos na horizontal."],
@@ -224,26 +244,32 @@ const ecras = {
     vista.innerHTML = `<div class="duas"><section class="pilha">
       <div id="erroMicro"></div>
       <div class="pilha" id="antes">
-        <p>Deixa o microfone perto da boca da guitarra. Para começar, experimenta a uns 30 a 50 cm. Primeiro faço um teste de 2 segundos em silêncio e depois digo-te se te ouço bem.</p>
-        <button class="bt" id="ligar">Ligar microfone</button>
+        <div class="colocar">${desenhoLugar}<p>Põe o telemóvel numa mesa à tua frente, encostado a uns livros e virado para a boca da guitarra.</p>
+          <button class="bt" id="ligar">Ligar microfone</button></div>
+        <p class="nota">O microfone costuma estar na ponta de baixo do telemóvel. Se puderes, deita-o de lado, para não o tapares. No PC, o que conta é a distância ao microfone. Depois de ligares, fica 2 segundos em silêncio e eu digo-te se te ouço bem.</p>
       </div>
       <div class="pilha" id="durante" hidden>
         <p class="ordem" id="ordem" aria-live="polite"></p>
         <div class="medidor vazio" id="medidor"><i id="agulha"></i></div>
         <div class="escala"><span>Grave demais, aperta</span><span>Aguda demais, solta</span></div>
         <p class="som" id="som" role="status"></p>
+        <div id="cabecaAqui"></div>
         <p id="detalhe"></p>
         ${nivelMicro}
         <div class="linha"><button class="bt leve" id="desligar">Desligar microfone</button><button class="bt leve" id="auto" hidden>Voltar a detetar a corda sozinho</button></div>
       </div>
+      <div class="pilha" id="cravelhas"><h3>Que cravelha é de cada corda</h3>${desenhoCabeca}
+        <p>É assim que vês a cabeça da guitarra com ela ao colo. Para teres a certeza, segue a corda com o dedo até à cravelha onde está enrolada.</p>
+        <p>Para saberes para que lado rodar, roda só um bocadinho e toca outra vez. Se a nota subir, estás a apertar. Se descer, estás a soltar.</p></div>
       <h3>Se a corda estiver muito longe da nota</h3>
       <p>Carrega na corda, lá em cima, para dizeres qual estás a afinar e ouvires a nota certa. Roda a cravelha devagar e vai tocando. Confirma que rodas a cravelha da corda certa e, se a sentires demasiado esticada, para.</p>
-    </section>${video("afinar")}</div>`;
+    </section><div class="pilha"><div id="cabecaLado"></div>${video("afinar")}</div></div>`;
     const botao = $("#ligar"), medidor = $("#medidor");
     const escrever = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
-    const pintarCordas = () => document.querySelectorAll("#botoesCordas button").forEach(b => {
-      const n = +b.dataset.corda;
-      b.className = [n === (fixa?.n || atual) && "alvo", prontas.has(n) && "pronta"].filter(Boolean).join(" ");
+    const pintarCordas = () => CORDAS.forEach(({ n }) => {
+      const classe = [n === (fixa?.n || atual) && "alvo", prontas.has(n) && "pronta"].filter(Boolean).join(" ");
+      $(`#botoesCordas [data-corda="${n}"]`).className = classe;
+      $("#k" + n).setAttribute("class", classe);
     });
     const ordem = (t, ok) => { escrever("#ordem", t); $("#ordem").classList.toggle("ok", !!ok); medidor.classList.toggle("ok", !!ok); };
     const semLeitura = t => { ordem(t); medidor.classList.add("vazio"); };
@@ -274,6 +300,8 @@ const ecras = {
         let certas = 0, erradas = 0, desdeLeitura = 0, ultimaOrdem = "";
         const fase = f => { $("#ordem").dataset.fase = f; };
         $("#antes").hidden = true; $("#durante").hidden = false;
+        // a afinar, o desenho fica à vista: por baixo da agulha no telemóvel, ao lado dela no PC
+        $(matchMedia("(max-width:820px)").matches ? "#cabecaAqui" : "#cabecaLado").append($(".cabeca"));
         atual = 0; prontas.clear(); pintarCordas(); mostrarSom();
         fase("silencio"); semLeitura("Não toques ainda");
         escrever("#detalhe", "Estou a medir o barulho da sala. São 2 segundos.");
@@ -313,9 +341,9 @@ const ecras = {
           ultimaOrdem = ok ? "Afinada" : d < 0 ? (d < -15 ? "Aperta" : "Aperta só um bocadinho") : d > 15 ? "Solta" : "Solta só um bocadinho";
           ordem(ultimaOrdem, ok);
           escrever("#detalhe", Math.abs(d) > 250
-            ? `Ouvi ${Som.nomeDeMidi(Som.midiDeFreq(r.freq))}, que está longe de ${rotulo(c)}. Confirma que tocaste a corda certa.` : listaProntas());
+            ? `Ouvi ${Som.nomeDeMidi(Som.midiDeFreq(r.freq))}, que está longe de ${rotulo(c)}. Confirma que tocaste a corda certa.` : ok ? listaProntas() : `Cravelha da ${c.n}.ª corda: ${ondeCravelha(c.n)}.`);
         };
-      }, () => { botao.textContent = "Ligar microfone"; $("#antes").hidden = false; $("#durante").hidden = true; atual = 0; pintarCordas(); });
+      }, () => { botao.textContent = "Ligar microfone"; $("#antes").hidden = false; $("#durante").hidden = true; $("#cravelhas h3").after($(".cabeca")); atual = 0; pintarCordas(); });
     };
   },
 
