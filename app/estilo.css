@@ -31,14 +31,16 @@ nav a[aria-current]{background:var(--abeto);color:var(--pau);font-weight:600}
 #botoesCordas button.pronta{background:var(--verde)}
 #botoesCordas button.pronta b::after{content:" ✓"}
 #botoesCordas button.alvo{background:#fff;color:var(--pau);box-shadow:0 0 0 4px var(--pau);z-index:1}
+#botoesCordas button.prepara{outline:3px dashed var(--pau);outline-offset:3px}
 #botoesCordas button.errada{background:var(--rubro)}
 #sinal{--x:-50%;position:absolute;left:calc(50% + 260px);bottom:150px;width:236px;height:236px;border-radius:50%;display:grid;place-content:center;justify-items:center;text-align:center;transform:translate(var(--x),50%);pointer-events:none;color:#fff;font-weight:700;font-size:24px;line-height:1.15;z-index:2}
 #sinal svg{width:112px;height:112px}
 #sinal path{fill:none;stroke:currentColor;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
 #sinal b{font-size:104px;line-height:1}
-#sinal.certo,#sinal.conta{background:var(--verde)}
+#sinal.certo,#sinal.conta,#sinal.toca{background:var(--verde)}
+#sinal.toca b{font-size:64px}
 #sinal.errado{background:var(--rubro)}
-#sinal.duvida{background:#fff;color:var(--pau)}
+#sinal.duvida,#sinal.espera{background:#fff;color:var(--pau)}
 #fala .bt{margin:4px 0 12px;display:flex;min-height:44px}
 #botoesCordas.mudo b{visibility:hidden}
 .corda{stroke-linecap:butt;fill:none}
@@ -135,6 +137,7 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
 .pauta li{display:flex;gap:4px;border-left:3px solid var(--pau);padding-left:5px;max-width:none}
 .pauta span{flex:1 1 0;border-radius:8px;background:var(--claro);padding:6px 2px;text-align:center;font-weight:600;font-size:16px;line-height:1.2;min-height:50px;overflow:hidden}
 .pauta small{display:block;font-size:11px;font-weight:500}
+.pauta .seguinte{outline:2px dashed var(--suave);outline-offset:-3px}
 .pauta .agora{box-shadow:inset 0 0 0 3px var(--pau)}
 .pauta .certo{background:var(--verde);color:#fff}
 .pauta .cedo,.pauta .tarde{background:var(--abeto)}
@@ -155,7 +158,7 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
   .dentro{padding-top:18px}main{padding-top:24px}
   #cordas,#botoesCordas{height:240px}#botoesCordas button{height:36px}
   .colocar svg{grid-row:auto}.colocar p{align-self:center}.colocar .bt{grid-column:1/-1}
-  #sinal{bottom:120px;width:172px;height:172px;font-size:20px}#sinal svg{width:80px;height:80px}#sinal b{font-size:76px}
+  #sinal{bottom:120px;width:172px;height:172px;font-size:20px}#sinal svg{width:80px;height:80px}#sinal b{font-size:76px}#sinal.toca b{font-size:46px}
   .a-ouvir #exercicio>h2,.a-ouvir #exercicio>.series,.a-ouvir #exercicio>p:not(#ouvi):not(#fraco){display:none}
   .a-ouvir main{padding-top:16px}.a-ouvir #ouvi{font-size:18px;color:var(--pau);min-height:56px}
   .a-ouvir #ligar{width:100%}

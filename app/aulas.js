@@ -72,7 +72,7 @@ const Aulas = (() => {
     { curto: "Misturadas", titulo: "As três misturadas", texto: "Digo-te o nome e tu encontras a corda. Só a mostro se te enganares.", minimo: 12, proxima: sorteio, semDica: true },
   ];
   const AULA2 = [
-    { curto: "Uma por batida", titulo: "Uma nota em cada batida", texto: "Só o Si. Conta em voz alta: 1, 2, 3, 4.", bpm: 60, pauta: "2 2 2 2 | 2 2 2 2 | 2 2 2 2 | 2 2 2 2" },
+    { curto: "Uma por batida", titulo: "Uma nota em cada batida", texto: "Só o Si. Dás um toque de cada vez que ouves a batida, 16 toques seguidos.", bpm: 60, pauta: "2 2 2 2 | 2 2 2 2 | 2 2 2 2 | 2 2 2 2" },
     { curto: "Mudar no 1", titulo: "Mudar de corda no 1", texto: "Quatro batidas em cada corda. A corda nova entra sempre no 1.", bpm: 60, pauta: "1 1 1 1 | 2 2 2 2 | 3 3 3 3 | 2 2 2 2" },
     { curto: "Notas longas", titulo: "Notas de duas batidas", texto: "Toca no 1 e no 3. No 2 e no 4 deixas a corda soar.", bpm: 60, pauta: "1:2 1:2 | 2:2 2:2 | 3:2 3:2 | 2:2 2:2 | 1:2 2:2 | 3:2 2:2 | 1:2 2:2 | 3:4" },
     { curto: "Curtas e longas", titulo: "Curtas e longas", texto: "Duas notas de uma batida e uma de duas. Conta sempre até 4.", bpm: 60, pauta: "1 1 1:2 | 2 2 2:2 | 3 3 3:2 | 2 2 2:2 | 1 2 3:2 | 3 2 1:2" },

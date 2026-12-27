@@ -58,13 +58,13 @@ function marcar(n, classe, errada) {
 /* Sinal grande sobre a boca da guitarra, para se ver com o telemóvel longe. Sem argumentos, esconde. */
 const DESENHOS = { certo: "M14 34 L27 47 L51 19", errado: "M18 18 L47 47 M47 18 L18 47" };
 let relogioSinal;
-function sinal(tipo, texto = "", tempo = 0) {
+function sinal(tipo, texto = "", tempo = 0, numero = "") {
   const s = $("#sinal");
   clearTimeout(relogioSinal);
   s.hidden = !tipo;
   if (!tipo) return;
   s.className = tipo;
-  s.innerHTML = `${DESENHOS[tipo] ? `<svg viewBox="0 0 65 65"><path d="${DESENHOS[tipo]}"/></svg>` : `<b>${tipo === "duvida" ? "?" : ""}</b>`}<span></span>`;
+  s.innerHTML = `${DESENHOS[tipo] ? `<svg viewBox="0 0 65 65"><path d="${DESENHOS[tipo]}"/></svg>` : `<b>${tipo === "duvida" ? "?" : numero}</b>`}<span></span>`;
   s.lastChild.textContent = texto;
   if (!parado) s.animate([{ transform: "translate(var(--x),50%) scale(.8)" }, { transform: "translate(var(--x),50%) scale(1)" }], { duration: 140, easing: "ease-out" });
   if (tempo) relogioSinal = setTimeout(sinal, tempo);
@@ -491,13 +491,14 @@ const AULAS = {
   },
   aula2: {
     nome: "Aula 2", titulo: "Aula 2: tocar com a batida", resumo: "As mesmas três cordas, agora a tempo.", series: Aulas.AULA2, antes: "aula1",
-    intro: "As mesmas três cordas, agora a tempo. A app conta até 4 antes de começares.",
+    intro: "As mesmas três cordas, agora a tempo: ouves uma batida e tocas ao mesmo tempo que ela.",
     fim: "Já tocas a tempo. A seguir, a tua primeira música.",
-    lado: () => `<section class="pilha"><h2>Como se conta</h2><ol class="pilha">
-      <li>Ouve as quatro batidas de entrada e conta em voz alta: 1, 2, 3, 4.</li>
-      <li>Toca ao mesmo tempo que a batida, não depois dela.</li>
-      <li>Cada retângulo é uma nota. O que é duas vezes mais largo dura duas batidas.</li>
-      <li>Se te perderes, não pares. Espera pelo próximo 1 e entra aí.</li></ol></section>`,
+    lado: () => `<section class="pilha"><h2>Como funciona</h2><ol class="pilha">
+      <li><b>Espera.</b> Carregas em Começar e aparece 4, 3, 2, 1. Ainda não tocas: só ouves a batida.</li>
+      <li><b>Toca.</b> Quando aparecer "Toca!", dás um toque em cada batida, ao mesmo tempo que a ouves.</li>
+      <li><b>Conta.</b> Enquanto tocas, os números 1, 2, 3, 4 acendem um a um. Di-los em voz alta, para não correres. Depois do 4 volta ao 1.</li>
+      <li>Cada retângulo é uma nota. O que é duas vezes mais largo dura duas batidas: tocas uma vez e deixas soar.</li>
+      <li>Se te perderes, não pares. Espera pelo próximo 1 e recomeça aí.</li></ol></section>`,
     videos: [],
     nota: "O som demora a chegar ao microfone, e cada aparelho tem o seu atraso. Por isso vejo se manténs o tempo certo entre as notas. Se tocares sempre um bocadinho tarde, não dou por isso.",
     pergunta: "Contaste em voz alta? Continuaste a alternar os dedos?",
@@ -546,21 +547,37 @@ async function tocarPauta(s, bpm, modo, aoFim) {
   };
   caixas.forEach(c => { c.className = ""; c.lastChild.textContent = ""; });
   let vistoB = null, vistoN = -1, relogio;
-  const acabar = () => { clearInterval(relogio); conta.forEach(c => c.className = ""); caixas.forEach(c => c.classList.remove("agora")); marcar(0); };
+  // Quem está a começar tem de saber, sem adivinhar, quando espera e quando toca
+  const primeira = corda(ev[0].n);
+  const titulo = x => { const h = $("#fala h1"); if (h && h.textContent !== x) h.textContent = x; };
+  const guiar = b => {
+    if (modo === "ouvir") return;
+    if (b < 4) return sinal("espera", b < 3 ? "espera" : "prepara", 0, 4 - b);
+    if (b === 4) {
+      sinal("toca", "", tempo * 850, "Toca!");
+      const p = $("#fala p"); if (p) p.textContent = "Toca ao mesmo tempo que ouves a batida e diz os números em voz alta.";
+    }
+    const e = ev.findLast(e => e.inicio <= b - 4);
+    titulo(e.inicio === b - 4 ? `Toca ${rotulo(corda(e.n))}` : "Deixa soar");
+  };
+  if (modo === "ouvir") dizer("Agora só ouves", "Toco eu, para saberes como soa. Vê as cordas a acender.");
+  else dizer("Ainda não toques", `Prepara o dedo na corda ${rotulo(primeira)}. Começas quando aparecer <b>Toca!</b>${s.melodia ? " A app toca a melodia." : ""}`);
+  const acabar = () => { clearInterval(relogio); sinal(); conta.forEach(c => c.className = ""); caixas.forEach(c => c.classList.remove("agora", "seguinte")); marcar(0); };
   relogio = setInterval(() => {
     const t = Micro.agoraOuvido(), b = Math.floor((t - t0) / tempo);
     if (b !== vistoB && b >= 0 && b < batidas + 4) {
       vistoB = b;
-      conta.forEach((c, i) => c.className = i === b % 4 ? "on" : "");
+      guiar(b);
+      if (b >= 4 || modo === "ouvir") conta.forEach((c, i) => c.className = i === b % 4 ? "on" : "");
       if (modo === "avaliar") pintar(Micro.agora());
     }
-    // a corda a tocar acende-se um pouco antes, para dar tempo de lá chegar
-    const n = ev.findLastIndex(e => e.t - tempo * 0.4 <= t);
+    // a nota acende-se na batida, que é a hora de tocar; a seguinte tem só um tracejado, para dar tempo de lá chegar
+    const n = ev.findLastIndex(e => e.t <= t);
+    caixas.forEach((c, i) => { c.classList.toggle("agora", i === n); c.classList.toggle("seguinte", i === n + 1); });
     if (n !== vistoN) {
       vistoN = n;
-      caixas.forEach((c, i) => c.classList.toggle("agora", i === n));
       if (n >= 0) { marcar(ev[n].n, "alvo"); if (modo === "ouvir") vibrar(ev[n].n); }
-    } else if (n >= 0) caixas[n].classList.add("agora");
+    }
     if (t > ini + batidas * tempo + 0.5) {
       let r = null;
       if (modo === "avaliar") { const a = pintar(0, true); dados.atraso = a.atraso; guardar(); r = Aulas.resultado(a.estados); }
@@ -568,8 +585,10 @@ async function tocarPauta(s, bpm, modo, aoFim) {
     }
   }, 25);
   banda = { parar: acabar };
-  if (ev[0]) marcar(ev[0].n, "alvo");
-  return { ouvido: q => { toques.push(q); const c = CORDAS.find(c => c.midi === q.midi); if (c) vibrar(c.n); } };
+  marcar(primeira.n, "prepara");
+  return { ouvido: q => {
+    if (q.t < ini - tempo * 0.5) { const p = $("#fala p"); if (p) p.textContent = "Ainda não, isto é só a contagem. Espera pelo Toca!"; return; }
+    toques.push(q); const c = CORDAS.find(c => c.midi === q.midi); if (c) vibrar(c.n); } };
 }
 
 function aula(id) {
@@ -604,7 +623,7 @@ function aula(id) {
     if (!s.pauta) mostrar([]);
     $("#ligar").onclick = comecar; $("#exemplo").onclick = exemplo;
   };
-  const ir = (n, emEspera) => { pararEscuta(emEspera); serie = n; falhas = 0; devagar = 1; desenhar(); };
+  const ir = (n, emEspera) => { pararEscuta(emEspera); serie = n; falhas = 0; devagar = 1; desenhar(); pronto(); };
   const mostrar = r => {
     const s = SERIES[serie];
     $("#avanco").style.width = Math.min(100, 100 * r.filter(Boolean).length / s.minimo) + "%";
@@ -620,7 +639,7 @@ function aula(id) {
   /* Tens a guitarra nas mãos: a app segue sozinha, a não ser que a mandes parar */
   const seguir = (segundos, titulo, texto) => {
     dizer(titulo, `${texto} <button class="bt leve" id="ficar">Parar aqui</button>`);
-    $("#ficar").onclick = () => { pararEscuta(); botao("Começar"); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); };
+    $("#ficar").onclick = () => { pararEscuta(); pronto(); };
     botao("Começar já");
     descansar(segundos, comecar);
   };
@@ -636,11 +655,12 @@ function aula(id) {
     $("#ouvi").textContent = A.pergunta;
   };
   const botao = t => { const b = $("#ligar"); if (b) b.textContent = t; };
+  const pronto = () => { botao("Começar"); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); };
 
   async function exemplo() {
     pararEscuta(); fecharVideos();
     const s = SERIES[serie];
-    if (s.pauta) { botao("Parar"); await tocarPauta(s, s.bpm * devagar, "ouvir", () => botao("Começar")); banda.parar = depois(banda.parar); return; }
+    if (s.pauta) { botao("Parar"); await tocarPauta(s, s.bpm * devagar, "ouvir", pronto); banda.parar = depois(banda.parar); return; }
     await Micro.preparar();
     const notas = (s.ordem || [1, 3, 2, 1]).slice(0, 8), n = notas.length < 3 ? Array(4).fill(notas[0]) : notas, t = Micro.agora() + 0.2;
     const relogios = n.map((c, i) => { Micro.nota(corda(c).freq, t + i, 1.6, 0.9); return setTimeout(() => { vibrar(c); marcar(c, "alvo"); }, 200 + i * 1000); });
@@ -648,7 +668,7 @@ function aula(id) {
     botao("Parar");
     banda = { parar: depois(() => { relogios.forEach(clearTimeout); marcar(0); }) };
   }
-  const depois = f => () => { f(); botao("Começar"); };
+  const depois = f => () => { f(); pronto(); };
 
   async function comecar() {
     if (escuta || banda) return pararEscuta();
@@ -656,7 +676,7 @@ function aula(id) {
     const s = SERIES[serie];
     ajudar();
     if (s.melodia && !$("#fones").checked) {
-      fecharVideos(); botao("Parar"); $("#palco").scrollIntoView(); dizer("Conta e entra", "Tocas a tua parte, a app toca a melodia.");
+      fecharVideos(); botao("Parar"); $("#palco").scrollIntoView(); 
       await tocarPauta(s, s.bpm * devagar, "acompanhar", () => passar("Chegaste ao fim."));
       banda.parar = depois(banda.parar);
       return;
@@ -677,7 +697,6 @@ function aula(id) {
       if (!s.pauta) return pedir();
       if (aTocar) return;
       aTocar = true;
-      dizer("Conta e entra", "Quatro batidas de entrada e começas no 1.");
       const minha = escuta, p = await tocarPauta(s, s.bpm * devagar, "avaliar", q => {
         if (escuta !== minha) return;
         const detalhe = [[q.cedo, "cedo"], [q.tarde, "tarde"], [q.corda, "noutra corda"], [q.nada, "que não ouvi"]].filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(", ");
@@ -750,7 +769,7 @@ function aula(id) {
       aoTocarCorda = c => { if (banda) return; vibrar(c.n); Micro.tocar(c.freq); det.limpar(); };
       // o detetor conta amostras; aqui passa-se isso para o relógio do áudio
       return (x, fim) => { inicio = fim - (det.total + x.length) / sr; det.receber(x); };
-    }, () => { aoTocarCorda = null; marcar(0); botao("Começar"); });
+    }, () => { aoTocarCorda = null; marcar(0); pronto(); });
     if (!ligou || !escuta) return;
     botao("Parar"); $("#ouvi").textContent = "Estou a ouvir.";
     if (porAfinar.length) pedirAfinacao(); else arrancar();
