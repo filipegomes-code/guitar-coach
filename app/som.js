@@ -31,6 +31,13 @@ const Som = (() => {
     while (t < tMax && d[t] > 0.15) t++;
     if (t >= tMax) return null;
     while (t + 1 < tMax && d[t + 1] < d[t]) t++;
+    // Um bordão a apagar-se fica quase só com o 2.º harmónico e parece uma oitava acima.
+    // Se o dobro do período encaixa muito melhor, é esse o verdadeiro.
+    if (d[t] > 0.02 && 2 * t + 4 < tMax) {
+      let u = 2 * t - 4;
+      for (let i = u; i <= 2 * t + 4; i++) if (d[i] < d[u]) u = i;
+      if (d[u] < d[t] * 0.6) t = u;
+    }
     const a = d[t - 1], b = d[t], c = d[t + 1], q = a - 2 * b + c;
     return { freq: sr / (t + (q ? (a - c) / (2 * q) : 0)), clareza: 1 - b };
   }
@@ -159,6 +166,80 @@ const Som = (() => {
     }
   }
 
-  return { freqDeMidi, midiDeFreq, nomeDeMidi, cents, rms, medirAltura, DetetorDeNotas, PARAM };
+  /* Afinador: mede primeiro o ruído da sala e só dá leituras quando a corda se destaca dele.
+     A distância não muda a nota, muda a força com que chega; é a força que aqui se avalia.
+     Medido com cordas de nylon e três tipos de ruído: a partir de 4 vezes o ruído a leitura é de confiança. */
+  const LER = 4, BOM = 10, BARULHO = 0.004;
+  const percentil = (l, p) => [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * p))];
+  class Afinador {
+    constructor(sr) {
+      this.sr = sr; this.buf = new Float32Array(6144); this.t = 0; this.bloco = 0;
+      this.fase = "silencio"; this.niveis = []; this.tentativas = 0; this.ruido = 0;
+      this.som = null; this.hist = []; this.recentes = []; this.toque = null; this.semNota = [];
+      this.pico = 0; this.desdeLeitura = 0; this.nota = null;
+    }
+    /* Devolve {fase: "silencio" | "tocar", som: null | "bom" | "fraco" | "barulho" | "nada", freq, repete, cedo}.
+       freq só vem quando é de confiança; repete diz que houve um toque que não deu para ler. */
+    receber(x) {
+      const { buf, sr } = this, dur = x.length / sr, r = { freq: null, repete: false, cedo: false };
+      buf.copyWithin(0, x.length); buf.set(x, buf.length - x.length);
+      this.t += dur;
+      if (this.fase === "silencio") this.calibrar(rms(x), r); else this.medir(r, dur);
+      return Object.assign(r, { fase: this.fase, som: this.som });
+    }
+    calibrar(n, r) {
+      if (this.t < 0.3) return; // o micro pode dar um estalo ao ligar
+      this.niveis.push(n);
+      if (this.t < 2.3) return;
+      const baixo = percentil(this.niveis, 0.1), alto = percentil(this.niveis, 0.9);
+      if (alto > 0.001 && alto > baixo * 4 && ++this.tentativas < 3) { // já estava a tocar, ou alguém falou
+        this.niveis = []; this.t = 0.3; r.cedo = true;
+        return;
+      }
+      this.ruido = Math.max(0.0001, percentil(this.niveis, this.tentativas < 3 ? 0.8 : 0.2));
+      this.fase = "tocar"; this.t = 0;
+    }
+    avaliarSom() { this.som = this.pico >= this.ruido * BOM ? "bom" : this.ruido > BARULHO ? "barulho" : "fraco"; }
+    medir(r, dur) {
+      const { buf, sr } = this, n = rms(buf);
+      this.desdeLeitura += dur;
+      this.recentes.push(n); if (this.recentes.length > 8) this.recentes.shift();
+      if (!this.toque && n > this.ruido * 2 && n > this.recentes[0] * 1.4) { this.toque = { t: this.t, pico: n, lida: false }; this.nota = null; }
+      if (n < this.ruido) this.ruido = Math.max(0.0001, this.ruido * 0.95 + n * 0.05);
+      if (++this.bloco % 3 === 0) {
+        const m = medirAltura(buf, sr);
+        // a mesma corda não sobe uma oitava enquanto soa, e nenhuma corda solta está uma oitava acima de outra
+        if (m && this.nota && Math.abs(cents(m.freq, this.nota) - 1200) < 60) m.freq /= 2;
+        // barulho que começou depois da medição: som contínuo sem nota nenhuma
+        if (m) this.semNota = [];
+        else {
+          this.semNota.push(n);
+          if (this.semNota.length > 40) { this.semNota.shift(); if (percentil(this.semNota, 0.1) > this.ruido) { this.ruido = percentil(this.semNota, 0.5); if (this.som) this.avaliarSom(); } }
+        }
+        if (n < this.ruido * LER) this.hist = [];
+        else if (m) {
+          if (this.hist.length && Math.abs(cents(m.freq, this.hist.at(-1))) > 80) this.hist = [];
+          this.hist.push(m.freq); if (this.hist.length > 5) this.hist.shift();
+          if (this.hist.length >= 3 && cents(Math.max(...this.hist), Math.min(...this.hist)) < 40) {
+            r.freq = percentil(this.hist, 0.5);
+            this.desdeLeitura = 0; this.nota = r.freq;
+            if (this.toque) this.toque.lida = true;
+          }
+        }
+      }
+      const q = this.toque;
+      if (q) {
+        q.pico = Math.max(q.pico, n);
+        if (this.t - q.t > 0.5) {
+          this.toque = null;
+          // um estalo forte que não é corda não diz nada sobre a distância
+          if (q.lida || q.pico < this.ruido * BOM) { this.pico = q.pico; this.avaliarSom(); }
+          r.repete = !q.lida;
+        }
+      } else if (this.desdeLeitura > (this.som ? 10 : 6)) this.som = this.ruido > BARULHO ? "barulho" : "nada";
+    }
+  }
+
+  return { Afinador, freqDeMidi, midiDeFreq, nomeDeMidi, cents, rms, medirAltura, DetetorDeNotas, PARAM };
 })();
 if (typeof module !== "undefined") module.exports = Som;
