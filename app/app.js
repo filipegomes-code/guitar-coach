@@ -1108,11 +1108,15 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
     ev.forEach((e, i) => {
       if (i < primeira || (i === primeira ? modo !== "ouvir" : e.midi === ev[i - 1].midi)) return;
       const texto = nomeFala(e.som); // acaba dois décimos antes da batida, para a nota entrar limpa
-      porDizer.push({ texto, pedir: () => e.t - Math.min(Voz.demora(texto) + 0.2, tempo * 0.9), limite: e.t - 0.3 });
+      porDizer.push({
+        texto,
+        pedir: () => e.t - Math.min(Voz.demora(texto) + 0.2, tempo * 0.9),
+        limite: () => e.t - Math.min(tempo * 0.45, Math.max(0.45, Voz.demora(texto) * 0.75)),
+      });
     });
   };
   const verVoz = agora => {
-    while (porDizer.length && agora > porDizer[0].limite) porDizer.shift(); // já não ia a tempo
+    while (porDizer.length && agora > (typeof porDizer[0].limite === "function" ? porDizer[0].limite() : porDizer[0].limite)) porDizer.shift(); // já não ia a tempo
     if (porDizer.length && agora >= porDizer[0].pedir() && !Voz.aFalar()) falar(porDizer.shift().texto);
   };
   let t0, ini, base, primeira, porVer, toques, vistoB, vistoN, relogio, espera, falhas = 0, calados = 0, atrasoCerto = null;
@@ -1308,7 +1312,21 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
     // a voz da app também entra no micro: enquanto ela fala só se aceita a nota certa, à hora certa
     if (Voz.falava(q.t, dados.atraso) && !ev.some(e => e.midi === q.midi && Math.abs(q.t - dados.atraso - e.t) < tempo * 0.48)) return;
     if (q.t < t0 + 3.5 * tempo) { const p = $("#fala p"); if (p && q.t > t0) p.textContent = "Ainda não, isto é só a contagem. Espera pelo Toca!"; return; }
-    toques.push(q); const c = sei.find(c => c.midi === q.midi); if (c) vibrar(c.n);
+    toques.push(q);
+    const c = sei.find(c => c.midi === q.midi);
+    if (c) vibrar(c.n);
+    const o = $("#ouvi");
+    if (o) {
+      const ref = atrasoCerto ?? dados.atraso;
+      let perto = ev[primeira];
+      for (let i = primeira + 1; i < ev.length; i++) if (Math.abs(q.t - ref - ev[i].t) < Math.abs(q.t - ref - perto.t)) perto = ev[i];
+      const d = perto ? q.t - ref - perto.t : 0;
+      if (!c) o.textContent = `Ouvi ${Som.nomeDeMidi(q.midi)} (não é uma das cordas desta aula).`;
+      else if (perto && c.midi === perto.midi) {
+        const ritmo = Math.abs(d) <= Aulas.FOLGA ? "a tempo" : Math.abs(d) < tempo * 0.45 ? (d < 0 ? "um pouco cedo" : "um pouco tarde") : "fora da batida";
+        o.textContent = `Ouvi ${rotulo(c)} — ${ritmo}.`;
+      } else o.textContent = `Ouvi ${rotulo(c)}.`;
+    }
   } };
 }
 

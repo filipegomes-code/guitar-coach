@@ -145,9 +145,16 @@ const Som = (() => {
       }
     }
     analisar() {
-      const w = this.janela(this.total, 1024), nivel = rms(w);
-      this.ruido = nivel < this.ruido ? this.ruido * 0.9 + nivel * 0.1 : Math.min(this.ruido * 1.0005, 0.006);
-      const S = espectro(w, 1024);
+      const { sr, total } = this, w = this.janela(total, 1024), S = espectro(w, 1024);
+      const bin = sr / 1024, bT1 = Math.floor(4200 / bin), bT2 = Math.min(S.length - 1, Math.ceil(8000 / bin));
+      let eBaixo = 0, eAlto = 0, eTique = 0;
+      for (let i = 1; i < 4; i++) eBaixo += S[i] * S[i];
+      for (let i = 4; i < 80; i++) eAlto += S[i] * S[i];
+      for (let i = bT1; i <= bT2; i++) eTique += S[i] * S[i];
+      // Nível só na banda da guitarra (< ~3,7 kHz): a batida (5,2/6,5 kHz) nunca sobe o ruído nem o ganho automático
+      const eGuit = eBaixo + eAlto, nivel = Math.sqrt(eGuit / 2), nivelAlto = Math.sqrt(eAlto / 2);
+      const eBatida = eTique > eGuit * 0.4; // tique forte nas colunas: não conta como ataque nem bloqueia o toque logo a seguir
+      if (!eBatida) this.ruido = nivel < this.ruido ? this.ruido * 0.9 + nivel * 0.1 : Math.min(this.ruido * 1.0005, 0.006);
       // graves (bins 1..3) e agudos (bins 4..79) com ganho próprio, comparados na MESMA escala (a do bloco anterior)
       // para um ataque forte não encolher o próprio ganho no instante em que entra
       const gBaixo = PARAM.comp / Math.max(this.volume, this.ruido * 6, 0.004);
@@ -160,22 +167,23 @@ const Som = (() => {
         }
         fluxo /= 79;
       }
-      this.anterior = S;
-      let eAlto = 0;
-      for (let i = 4; i < 80; i++) eAlto += S[i] * S[i];
-      const nivelAlto = Math.sqrt(eAlto / 2);
-      this.volume = Math.max(nivel, this.volume * 0.994, this.ruido * 6, 0.004);
-      this.volAlto = Math.max(nivelAlto, this.volAlto * 0.99, this.ruido * 4, 0.003);
-      const media = [...this.fluxos].sort((a, b) => a - b)[this.fluxos.length >> 1] || 0;
-      this.fluxos.push(fluxo); if (this.fluxos.length > 20) this.fluxos.shift();
-      const { sr, total } = this, limiar = Math.max(PARAM.nivel, this.ruido * 2.5);
-      if (!this.pendente && total - this.ultimo > sr * 0.16 && nivel > limiar && fluxo > PARAM.fluxo + media * PARAM.media) {
+      if (!eBatida) {
+        this.anterior = S;
+        this.volume = Math.max(nivel, this.volume * 0.994, this.ruido * 6, 0.004);
+        this.volAlto = Math.max(nivelAlto, this.volAlto * 0.99, this.ruido * 4, 0.003);
+      }
+      // Limitar a mediana evita que a voz da app ou contar em voz alta subam o limiar ao ponto de tapar a guitarra
+      const media = Math.min(0.09, [...this.fluxos].sort((a, b) => a - b)[this.fluxos.length >> 1] || 0);
+      if (!eBatida) { this.fluxos.push(fluxo); if (this.fluxos.length > 20) this.fluxos.shift(); }
+      const limiar = Math.max(PARAM.nivel, this.ruido * 2.5);
+      if (!eBatida && !this.pendente && total - this.ultimo > sr * 0.16 && nivel > limiar && fluxo > PARAM.fluxo + media * PARAM.media) {
         this.pendente = total; this.ultimo = total;
       }
       if (this.pendente && total >= this.pendente + 4096 + 1024) {
         const t = this.pendente; this.pendente = null;
         const nota = identificar(this.janela(t - 1024, 4096), this.janela(t + 5120, 4096), sr, this.nota);
         if (nota) { this.nota = nota.midi; this.aoOuvir({ ...nota, instante: t / sr }); }
+        else this.ultimo = t - sr * 0.16; // se não era guitarra (voz, estalo), não trava o toque seguinte
       }
     }
   }
