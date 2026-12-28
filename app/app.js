@@ -739,8 +739,16 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
       <ol class="pauta" id="pauta">${compassos.map(c => `<li>${c.map(e => `<span ${largura(e)}>${corda(e.n).nome}<small></small></span>`).join("")}</li>`).join("")}</ol>`;
   };
   const opcaoVoz = () => Voz.ha()
-    ? `<label class="linha"><input type="checkbox" id="voz" style="width:24px;height:24px" ${dados.voz ? "checked" : ""}> Voz a dizer as cordas</label>`
+    ? `<div class="linha"><label class="linha"><input type="checkbox" id="voz" style="width:24px;height:24px" ${dados.voz ? "checked" : ""}> Voz a dizer as cordas</label><button class="bt leve" id="provarVoz">Experimentar a voz</button></div>`
     : `<p class="nota">Este aparelho não tem uma voz em português, por isso não te consigo dizer as cordas em voz alta.</p>`;
+  const verOpcaoVoz = () => {
+    const c = $("#opcaoVoz");
+    if (!c) return;
+    c.innerHTML = opcaoVoz();
+    if (!$("#voz")) return;
+    $("#voz").onchange = e => { dados.voz = e.target.checked; guardar(); if (!dados.voz) Voz.calar(); };
+    $("#provarVoz").onclick = () => { if (!escuta && !banda) { Voz.calar(); Voz.dizer("Toca o Sol. Agora o Si."); } }; // a tocar, estragava a contagem
+  };
   const desenhar = () => {
     const s = SERIES[serie];
     const regra = s.livre || s.contar ? "" : s.melodia ? "Passas com três em cada quatro notas certas." : s.pauta ? "Se falhares, voltas ao início desse bocado e tentas outra vez." : `Passas com ${s.minimo} toques certos, se ${Aulas.PRECISA} dos últimos ${Aulas.JANELA} também o forem.`;
@@ -751,14 +759,15 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
         ${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
         <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
         ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
-        <div class="linha"><button class="bt" id="ligar">Começar</button>${s.contar ? "</div>" : `<button class="bt leve" id="recomecar" hidden>Voltar ao início</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${s.pauta && !s.melodia ? opcaoVoz() : ""}${barraMicro}`}
+        <div class="linha"><button class="bt" id="ligar">Começar</button>${s.contar ? "</div>" : `<button class="bt leve" id="recomecar" hidden>Voltar ao início</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${s.pauta && !s.melodia ? `<div id="opcaoVoz"></div>` : ""}${barraMicro}`}
         <p class="nota">${A.nota}</p>`}`;
     caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ir(+b.dataset.s));
     if (!aberta) return;
     $("#ligar").onclick = comecar;
     if (s.contar) return;
     if (!s.pauta) mostrar([]);
-    if ($("#voz")) $("#voz").onchange = e => { dados.voz = e.target.checked; guardar(); if (!dados.voz) Voz.calar(); };
+    verOpcaoVoz();
+    if ($("#opcaoVoz") && !Voz.ha()) Voz.esperar(verOpcaoVoz);
     $("#exemplo").onclick = exemplo;
     $("#recomecar").onclick = () => { desde = repetidas = falhas = 0; pararEscuta(true); if (!s.pauta) mostrar([]); comecar(); }; // a velocidade escolhida mantém-se
   };
