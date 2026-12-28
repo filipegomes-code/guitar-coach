@@ -7,6 +7,11 @@ App para aprender guitarra clássica do zero. Ouve a guitarra pelo microfone e d
 - Aula 1: Mi, Si e Sol, primeiro só com o indicador, depois com dois dedos e a mudar de corda
 - Aula 2: contar e bater na perna sem guitarra, depois tocar com a batida
 - Aula 3: a primeira música, só com a mão direita: versão fácil, metade e inteira
+- Aula 4: as três cordas graves (Ré, Lá e Mi grave), com o polegar
+- Aula 5: polegar e dedos juntos, com o dedo anelar e o primeiro estudo de arpejo nas seis cordas
+- Aula 6: entra a mão esquerda (Lá na 3.ª corda) e "A Maria tinha um cordeirinho"
+- Aula 7: Dó e Ré na 2.ª corda e "Brilha, brilha, estrelinha"
+- Aula 8: Fá e Sol agudo na 1.ª corda e o "Hino da Alegria"
 
 Abrir: https://filipegomes-code.github.io/guitar-coach/
 
