@@ -100,9 +100,13 @@ const Som = (() => {
       if (Math.abs(f - n * melhor.f) < 14 + f * 0.015) naNota += e;
     }
     if (naNota / total < PARAM.harmonia) return null;
-    // Frequência fina, pelo harmónico mais forte dos três primeiros
+    // Frequência fina: nos graves (<170 Hz), preferir 2.º/3.º harmónico evita o desvio da ressonância da caixa (98–125 Hz)
     let fino = null;
-    for (let i = 1; i <= 3; i++) { const p = pico(melhor.f * i); if (p.m && (!fino || p.m > fino.m)) fino = { ...p, i }; }
+    for (let i = 1; i <= 3; i++) {
+      const p = pico(melhor.f * i);
+      const w = p.m * (melhor.f < 170 && i > 1 ? 2.2 : 1);
+      if (w && (!fino || w > fino.w)) fino = { ...p, i, w };
+    }
     const { k, i } = fino, [a, b, c] = [novo[k - 1], novo[k], novo[k + 1]].map(v => Math.log(v + 1e-12));
     const freq = (k + (a - c) / (2 * (a - 2 * b + c) || 1)) * bin / i;
     const midi = Math.round(midiDeFreq(freq));
