@@ -221,7 +221,7 @@ const VIDEOS = {
   contar: { id: "VoTnWActAvE", de: 207, ate: 270, titulo: "Contar enquanto se toca", quem: "Bradford Werner, em inglês", nota: "Repara que ele diz os números em voz alta e toca ao mesmo tempo." },
   estudo: { id: "VoTnWActAvE", de: 24, ate: 73, titulo: "Uma música só com estas três cordas", quem: "Bradford Werner, em inglês", nota: "Não é a música desta aula, mas toca-se da mesma maneira: só com a mão direita." },
   primeiraNota: { id: "Lsgg_ve_Hd4", de: 72, ate: 212, titulo: "A primeira nota com a mão esquerda", quem: "Bradford Werner, em inglês", nota: "É a mesma nota desta aula: Lá, na 3.ª corda, casa 2. Olha para a mão mais do que para o texto." },
-  dedoDobrado: { id: "HTjwvwCZmRo", de: 795, ate: 842, titulo: "O dedo bate na corda do lado?", quem: "Bradford Werner, em inglês", nota: "São 45 segundos. Ele mostra o dedo a bater na corda e, depois, a palma mais perto da guitarra e o dedo dobrado." },
+  dedoDobrado: { id: "HTjwvwCZmRo", de: 795, ate: 842, titulo: "O dedo bate na corda do lado?", quem: "Bradford Werner, em inglês", nota: "São 47 segundos. Ele mostra o dedo a bater na corda e, depois, a palma mais perto da guitarra e o dedo dobrado." },
   duasCordas: { id: "HjKpXSuRW9I", de: 0, titulo: "As notas da 1.ª e da 2.ª corda", quem: "Bradford Werner, em inglês", nota: "Mostra as notas desta aula e as da Aula 8. Ele também usa o mindinho na casa 3." },
   cincoMusicas: { id: "cvsyIbLw7rk", de: 0, titulo: "Várias músicas simples, até ao Hino da Alegria", quem: "Bradford Werner, em inglês", nota: "É comprido. Avança até ao Hino da Alegria, que é a última. A versão dele pode ter um ritmo um bocadinho diferente." },
 };
@@ -232,7 +232,7 @@ function video(chave) {
   return `<figure><div class="video" data-video="${chave}">${emFicheiro
     ? `<a href="${url}" target="_blank" rel="noopener" ${fundo}><span>Ver no YouTube</span></a>`
     : `<button ${fundo} aria-label="Ver o vídeo: ${v.titulo}"><span>Ver o vídeo</span></button>`}</div>
-    <figcaption><b>${v.titulo}</b>${v.nota} <a href="${url}" target="_blank" rel="noopener">${v.quem}</a>. <span class="anuncio">Se vier um anúncio primeiro, é do YouTube: carrega em Ignorar.</span></figcaption></figure>`;
+    <figcaption><b>${v.titulo}</b>${v.nota} ${v.quem}. <span class="anuncio"><b>Veio um anúncio?</b> Espera uns 5 segundos e carrega em Ignorar, em baixo à direita. Se não aparecer, <a href="${url}" target="_blank" rel="noopener">abre no YouTube</a>.</span></figcaption></figure>`;
 }
 document.addEventListener("click", e => {
   const caixa = e.target.closest(".video button")?.parentElement;
@@ -450,7 +450,7 @@ const comoDobrar = `<h2 id="dobrar">O dedo bate na corda do Si?</h2>
 
 /* ---------- Demonstração animada: como parar (abafar) uma corda ----------
    Mostra as cordas a vibrar a sério, o dedo a encostar sem puxar (a corda cala-se logo), e a corda seguinte a soar limpa.
-   Os botões deixam ouvir a diferença real entre abafar e deixar sujo. */
+   Só anda quando a pessoa carrega, um passo de cada vez e devagar, e fica parada no fim de cada passo. */
 const DEMOS_ABAFAR = {
   grave: {
     a: { rotulo: "6.ª Mi", y: 48, grossura: 4.5, nota: 6 },
@@ -501,8 +501,8 @@ const comoEncostar = `<h3>Como encostar sem zumbir</h3>
 function demoAbafar(tipo) {
   const d = DEMOS_ABAFAR[tipo], cima = d.a.y < d.b.y ? d.a : d.b, baixo = d.a.y < d.b.y ? d.b : d.a;
   return `<div class="demo-abafar" data-demo-abafar="${tipo}">
-    <div class="demo-passos">${d.passos.map((p, i) => `<span data-p="${i}">${p}</span>`).join("")}</div>
-    <p class="demo-legenda">${d.textos[1]}</p>
+    <div class="demo-passos">${d.passos.map((p, i) => `<button type="button" data-p="${i}">${p}</button>`).join("")}</div>
+    <p class="demo-legenda" aria-live="polite">Vê e ouve uma coisa de cada vez, ao teu ritmo.</p>
     <svg viewBox="0 0 420 148" role="img" aria-label="${d.aria}">
       <rect x="2" y="2" width="416" height="144" rx="12" fill="#fff"/>
       <text class="lbl-a" x="68" y="${d.a.y + 5}" text-anchor="end" font-size="13" font-weight="700" fill="#2b0f1c">${d.a.rotulo}</text>
@@ -521,15 +521,15 @@ function demoAbafar(tipo) {
         <text x="293" y="${d.a.y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">encostou: calou!</text>
       </g>
       <g class="selo-sujo" opacity="0">
-        <rect x="184" y="${Math.round((cima.y + baixo.y) / 2) - 13}" width="150" height="26" rx="13" fill="#c4243b"/>
-        <text x="259" y="${Math.round((cima.y + baixo.y) / 2) + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">as duas ao mesmo tempo!</text>
+        <rect x="232" y="${Math.round((cima.y + baixo.y) / 2) - 13}" width="112" height="26" rx="13" fill="#c4243b"/>
+        <text x="288" y="${Math.round((cima.y + baixo.y) / 2) + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">soam as duas!</text>
       </g>
       ${d.mesmoDedo ? "" : `<g class="dedo-b" transform="translate(154 ${d.b.y - 16})" opacity="0.45"><circle r="15" fill="#2b0f1c"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${d.dedoB}</text></g>`}
       <g class="dedo-a" transform="translate(204 ${d.a.y})"><circle r="16" fill="#0b6b5d" stroke="#fff" stroke-width="2.5"/><text y="5" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${d.dedoA}</text></g>
     </svg>
     <div class="linha">
-      <button type="button" class="bt" data-demo-play="limpo">Ver e ouvir (a abafar)</button>
-      <button type="button" class="bt leve" data-demo-play="sujo">Ouvir sem abafar</button>
+      <button type="button" class="bt" data-demo-play="limpo">Ver o passo 1</button>
+      <button type="button" class="bt leve" data-demo-play="sujo">E sem encostar?</button>
     </div>
     ${comoEncostar}
   </div>`;
@@ -547,7 +547,7 @@ function iniciarDemosAbafar() {
   if (!caixas.length) return;
   const ler = el => ({
     el, d: DEMOS_ABAFAR[el.dataset.demoAbafar],
-    passos: [...el.querySelectorAll(".demo-passos span")],
+    passos: [...el.querySelectorAll(".demo-passos button")],
     legenda: el.querySelector(".demo-legenda"),
     fioA: el.querySelector(".fio-a"), fioB: el.querySelector(".fio-b"),
     ondasA: el.querySelector(".ondas-a"), ondasB: el.querySelector(".ondas-b"),
@@ -557,7 +557,7 @@ function iniciarDemosAbafar() {
   });
   const lista = caixas.map(ler);
   const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
-  const desenharUm = (u, t, modo) => {
+  const desenharUm = (u, t, modo, viva = 1, noPasso) => { // viva: de 1 a 0, quanto a corda ainda vibra; noPasso: o que se está a explicar
     const { d } = u, yA = d.a.y, yB = d.b.y, dir = yB > yA ? 1 : -1;
     let passo = 0, ampA = 0, ampB = 0, corA = "#6b4d59", corB = "#6b4d59", calou = 0, anelT = 0, emSujo = modo === "sujo";
     let ax = 204, ay = yA, bx = 154, by = yB - 14 * dir, opB = 0.45;
@@ -623,9 +623,12 @@ function iniciarDemosAbafar() {
         ampB = k > 0.22 ? 8.5 * Math.exp(-(k - 0.22) * 1.1) : 0;
         corB = k > 0.22 ? "#0b6b5d" : "#6b4d59";
       }
-      u.passos.forEach((s, i) => { s.className = i === passo ? "on" : ""; });
-      if (u.legenda.textContent !== d.textos[passo]) u.legenda.textContent = d.textos[passo];
+      if (noPasso !== undefined) {
+        u.passos.forEach((s, i) => { s.className = i === noPasso ? "on" : ""; });
+        if (u.legenda.textContent !== d.textos[noPasso]) u.legenda.textContent = d.textos[noPasso];
+      }
     }
+    ampA *= viva; ampB *= viva;
     const w = performance.now() / 16;
     const da = ampA ? ampA * Math.sin(w * 1.15) : 0, db = ampB ? ampB * Math.sin(w * 1.45) : 0;
     u.fioA.setAttribute("d", `M78 ${yA}Q240 ${(yA + da).toFixed(1)} 402 ${yA}`);
@@ -643,42 +646,43 @@ function iniciarDemosAbafar() {
     u.dedoA.setAttribute("transform", `translate(${ax.toFixed(1)} ${ay.toFixed(1)})`);
     if (u.dedoB) { u.dedoB.setAttribute("transform", `translate(${bx.toFixed(1)} ${by.toFixed(1)})`); u.dedoB.setAttribute("opacity", opB); }
   };
-  let inicioLoop = performance.now();
+  /* Cada passo: onde começa e acaba no desenho, a que velocidade, e quanto tempo a corda soa antes de o dedo mexer */
+  const PASSOS = [{ de: 0, ate: 1.49, vel: 0.5, antes: 0 }, { de: 1.5, ate: 2.59, vel: 0.4, antes: 1.2 }, { de: 2.6, ate: 4.2, vel: 0.5, antes: 0 }];
+  const SUJO = { de: 0, ate: 3.4, vel: 0.6, antes: 0 }, SOA = 6; // segundos até a corda parar sozinha
   const passoFrame = agora => {
-    if (escuta || banda) { demoRaf = 0; return; }
-    for (const u of lista) {
-      if (demoEstado && demoEstado.el === u.el) {
-        const dt = (agora - demoEstado.ini) / 1000, dur = demoEstado.modo === "sujo" ? 3.6 : 4.5;
-        if (dt >= dur) { demoEstado = null; inicioLoop = agora; }
-        else { desenharUm(u, dt, demoEstado.modo); continue; }
-      }
-      if (parado) { desenharUm(u, 2.0, "limpo"); continue; }
-      desenharUm(u, ((agora - inicioLoop) / 1000) % 4.6, "limpo");
-    }
-    if (!parado || demoEstado) demoRaf = requestAnimationFrame(passoFrame); else demoRaf = 0;
+    demoRaf = 0;
+    if (escuta || banda || !demoEstado) return;
+    const { u, passo, ini } = demoEstado, p = passo === "sujo" ? SUJO : PASSOS[passo], dt = Math.max(0, agora - ini) / 1000;
+    const t = Math.min(p.ate, p.de + Math.max(0, dt - p.antes) * p.vel), viva = Math.max(0, 1 - dt / SOA);
+    if (passo === "sujo") desenharUm(u, t, "sujo", viva);
+    else desenharUm(u, dt < p.antes ? 0.9 : t, "limpo", viva, passo);
+    if (dt < SOA) demoRaf = requestAnimationFrame(passoFrame);
   };
-  demoRaf = requestAnimationFrame(passoFrame);
-
-  // Botões de ouvir com som sincronizado com a animação
   for (const u of lista) {
-    u.el.querySelectorAll("[data-demo-play]").forEach(bt => bt.onclick = async () => {
+    const seguinte = u.el.querySelector('[data-demo-play="limpo"]');
+    let proximo = 0;
+    desenharUm(u, 0, "limpo");
+    const ver = async passo => {
       if (escuta || banda) pararEscuta();
       demoSomTimers.forEach(clearTimeout); demoSomTimers = [];
       Micro.calar();
+      const este = demoEstado = { u, passo, ini: performance.now() };
+      proximo = passo === "sujo" ? 0 : (passo + 1) % 3;
+      seguinte.textContent = proximo ? `Ver o passo ${proximo + 1}` : passo === 2 ? "Ver outra vez" : "Ver o passo 1";
       await Micro.preparar();
-      const modo = bt.dataset.demoPlay, fA = tom(u.d.a.nota).freq, fB = tom(u.d.b.nota).freq;
-      demoEstado = { el: u.el, modo, ini: performance.now() };
-      const t0 = Micro.agora() + 0.1;
-      if (modo === "limpo") {
-        Micro.nota(fA, t0, 3.0, 0.85);
-        demoSomTimers.push(setTimeout(() => Micro.calar(), 1680)); // corta a corda A exatamente quando o dedo encosta!
-        demoSomTimers.push(setTimeout(() => Micro.nota(fB, Micro.agora() + 0.02, 1.9, 0.85), 2950));
-      } else {
-        Micro.nota(fA, t0, 3.3, 0.85);
-        demoSomTimers.push(setTimeout(() => Micro.nota(fB, Micro.agora() + 0.02, 2.0, 0.85), 1450)); // sem calar a A!
-      }
-      if (!demoRaf) demoRaf = requestAnimationFrame(passoFrame);
-    });
+      if (demoEstado !== este) return; // entretanto carregou noutro passo
+      este.ini = performance.now();
+      const fA = tom(u.d.a.nota).freq, fB = tom(u.d.b.nota).freq;
+      const depois = (s, f) => demoSomTimers.push(setTimeout(f, s * 1000)), soar = f => Micro.nota(f, Micro.agora() + 0.02, 4, 0.85);
+      if (passo === 0) depois(0.24, () => soar(fA));
+      if (passo === 1) { soar(fA); depois(1.7, () => Micro.calar()); } // cala quando o dedo encosta
+      if (passo === 2) depois(0.7, () => soar(fB));
+      if (passo === "sujo") { depois(0.2, () => soar(fA)); depois(2.5, () => soar(fB)); } // sem calar a primeira
+      cancelAnimationFrame(demoRaf); demoRaf = requestAnimationFrame(passoFrame);
+    };
+    seguinte.onclick = () => ver(proximo);
+    u.el.querySelector('[data-demo-play="sujo"]').onclick = () => ver("sujo");
+    u.passos.forEach((b, i) => { b.onclick = () => ver(i); });
   }
 }
 
