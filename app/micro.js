@@ -116,7 +116,7 @@ const Micro = (() => {
 
   /* ---------- Som marcado para uma hora certa, no relógio do áudio ---------- */
   let marcados = [];
-  const agora = () => ctx.currentTime;
+  const agora = () => ctx?.currentTime;
   /* O que se vê tem de esperar pelo que se ouve */
   const agoraOuvido = () => ctx.currentTime - (ctx.outputLatency || 0);
   function marcar(no, t) { marcados.push(no); no.onended = () => { marcados = marcados.filter(x => x !== no); }; no.start(t); }
