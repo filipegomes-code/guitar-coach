@@ -69,9 +69,8 @@ function salaSiSol() {
       dizer("Já distingues o Si do Sol", `Volta cá sempre que os começares a trocar. <a href="#percurso">Voltar ao percurso</a>.`);
       return sinal("certo", "Passaste");
     }
-    ir(parte + 1, !seguinte.ouvido);
-    if (seguinte.ouvido) { dizer("Passaste", "A seguir é de ouvido. Podes pousar a guitarra."); return sinal("certo", "Passaste"); }
-    dizer("Passaste", "A seguir é o mesmo, sem te mostrar a corda. Descansa a mão."); // tem a guitarra nas mãos: segue sozinho
+    ir(parte + 1, true); // segue sozinho, a não ser que o mandem parar
+    dizer("Passaste", seguinte.ouvido ? "A seguir é de ouvido. Podes pousar a guitarra." : "A seguir é o mesmo, sem te mostrar a corda. Descansa a mão.");
     fala.insertAdjacentHTML("beforeend", `<button class="bt" id="ficar">Parar aqui</button>`);
     $("#ficar").onclick = () => { pararEscuta(); pronto(); };
     descansar(8, comecar);

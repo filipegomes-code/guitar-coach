@@ -827,20 +827,20 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
       return sinal("certo", "Já aqueceste");
     }
     const proxima = SERIES[serie + 1], acabou = !antes && aulaFeita(id);
-    // com melodia tens de dizer se usas auscultadores; depois de contar tens de ir buscar a guitarra
-    const sozinha = !!proxima && !proxima.extra && !SERIES[serie].contar && !jaChega();
+    // dentro da aula segue sempre; no fim da aula para, e com melodia tens de dizer se usas auscultadores
+    const sozinha = !!proxima && !acabou && !proxima.melodia, semGuitarra = SERIES[serie].contar;
     pararEscuta(sozinha);
-    if (acabou || (jaChega() && proxima && !proxima.extra)) {
+    if (acabou) {
       if (proxima) ir(serie + 1); else desenhar();
-      dizer(acabou ? `${A.nome} feita` : "Por hoje chega", `${extra} ${acabou ? A.fim + " Por hoje chega" : "Já treinaste " + Math.round(dados.treino.s / 60) + " minutos"}: descansa, e amanhã continuas daqui. Se te apetecer, podes <a href="#percurso">continuar na mesma</a>.`);
-      sinal("certo", acabou ? "Aula feita" : "Passaste");
+      dizer(`${A.nome} feita`, `${extra} ${A.fim} Por hoje chega: descansa, e amanhã continuas daqui. Se te apetecer, podes <a href="#percurso">continuar na mesma</a>.`);
+      sinal("certo", "Aula feita");
       $("#ouvi").textContent = A.pergunta;
       return;
     }
     if (proxima) {
       ir(serie + 1, sozinha);
-      const texto = `${extra} A seguir: ${proxima.titulo}. ${SERIES[serie - 1].contar ? "Vai buscar a guitarra." : "Descansa a mão."}`;
-      if (sozinha) seguir(10, "Série passada", texto); else { dizer("Série passada", texto); sinal("certo", "Passaste"); }
+      const texto = `${extra} A seguir: ${proxima.titulo}. ${semGuitarra ? "Vai buscar a guitarra." : "Descansa a mão."}${jaChega() ? ` Já treinaste ${Math.round(dados.treino.s / 60)} minutos hoje, por isso podes parar quando quiseres.` : ""}`;
+      if (sozinha) seguir(semGuitarra ? 20 : 10, "Série passada", texto); else { dizer("Série passada", texto); sinal("certo", "Passaste"); }
     } else { desenhar(); dizer(`${A.nome} feita`, `${extra} ${A.fim} <a href="#percurso">Voltar ao percurso</a>.`); sinal("certo", "Aula feita"); }
     $("#ouvi").textContent = A.pergunta;
   };
