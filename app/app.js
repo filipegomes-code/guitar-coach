@@ -1141,9 +1141,17 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
     return toques.some(x => x.midi === e.midi && Math.abs(x.t - dados.atraso - e.t) < tempo * 0.45 && q.t > x.t && q.t - x.t < 0.28);
   };
   const ruidoToque = q => ev.some((_, i) => aLevantar(q, i) || esbarrou(q, i));
+  /* A corda certa, mas tão longe da batida que não conta para nenhuma nota. Foi ouvida, por isso não se pode dizer "não ouvi" */
+  const foraDaHora = e => {
+    const d = (q, x) => q.t - dados.atraso - x.t, perto = tempo * 0.45;
+    const q = toques.find(q => q.midi === e.midi && Math.abs(d(q, e)) < tempo * 0.75 && !ruidoToque(q)
+      && !ev.some(x => x.midi === q.midi && Math.abs(d(q, x)) < perto));
+    return q && (d(q, e) < 0 ? "cedo" : "tarde");
+  };
   const pintar = (ate, final) => {
     const tocadas = ev.slice(primeira), passados = tocadas.filter(e => e.t + tempo * 0.5 + dados.atraso < ate);
     const r = Aulas.avaliar(final ? tocadas : passados, toques.filter(q => !ruidoToque(q)), tempo, dados.atraso, notasQueSei);
+    if (!final) r.estados.forEach((x, i) => { if (x.tipo === "nada") x.tipo = foraDaHora(tocadas[i]) || "nada"; });
     const cedoParaDizer = !final && toques.length < 4; // ainda não sei o atraso deste aparelho
     r.estados.forEach((x, i) => {
       const c = caixas[primeira + i];
@@ -1236,7 +1244,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       }
       const c = e.som;
       const tapada = !naHora.length && Voz.falava(e.t + dados.atraso, 0); // a voz da app atrasou-se e falou por cima: a falha é minha
-      if (naHora.length || tapada) porOuvir.delete(porVer); else porOuvir.add(porVer);
+      if (naHora.length || tapada || foraDaHora(e)) porOuvir.delete(porVer); else porOuvir.add(porVer);
       if (naHora.length && !naHora.some(q => q.midi === e.midi) && !naHora.some(q => !notasQueSei.includes(q.midi))) {
         pintar(agora);
         if (Aulas.aCorrer(ev.slice(primeira), toques, dados.atraso)) return correu(compasso(e));
