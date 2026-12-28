@@ -61,11 +61,12 @@ nav a[aria-current]{background:var(--abeto);color:var(--pau);font-weight:600}
 #pontos button:hover{background:var(--claro)}
 #pontos button small{display:block;font-size:11px;font-weight:500;color:var(--suave)}
 #pontos .prepara{outline:3px dashed #fff;outline-offset:5px}
+#pontos .fica{background:var(--verde);color:#fff;box-shadow:0 0 0 3px #fff}
 #pontos .errada{background:var(--rubro);color:#fff}
 #pontos .segue{background:#4a2435;color:#fff;box-shadow:none;border:2px dashed #fff}
 .onde{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 /* a tocar, os pontos no braço já o dizem, e a pauta faz falta à vista */
-.a-tocar .onde{display:none}
+.a-tocar .onde,.a-tocar #exercicio>.esquema{display:none}
 .onde li{background:var(--claro);border-radius:8px;padding:6px 12px}
 .onde b{font-size:19px;margin-right:4px}
 .explica{background:var(--claro);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
