@@ -13,7 +13,7 @@ const rotulo = c => `${c.nome} (${c.n}.ª)`;
 
 /* ---------- Dados guardados neste browser ---------- */
 const CHAVE = "guitar-coach-1";
-const VAZIO = () => ({ postura: [], nomes: false, nomesFase: 0, feito: null, afinadoEm: 0, atraso: 0.08, voz: true, cordas: {}, dias: [], micro: "",
+const VAZIO = () => ({ postura: [], nomes: false, nomesFase: 0, feito: null, afinadoEm: 0, atraso: 0.08, voz: true, numeros: true, cordas: {}, dias: [], micro: "",
   falhas: {}, aquecido: "", treino: { dia: "", s: 0 } });
 let dados = VAZIO();
 try { dados = { ...dados, ...JSON.parse(localStorage.getItem(CHAVE) || "{}") }; } catch {}
@@ -532,7 +532,7 @@ const AULAS = {
     lado: () => `<section class="pilha"><h2>Como funciona</h2><ol class="pilha">
       <li><b>Espera.</b> Carregas em Começar e aparece 4, 3, 2, 1. Ainda não tocas: só ouves a batida.</li>
       <li><b>Toca.</b> Quando aparecer "Toca!", dás um toque em cada batida, ao mesmo tempo que a ouves.</li>
-      <li><b>Conta.</b> Enquanto tocas, os números 1, 2, 3, 4 acendem um a um. Di-los em voz alta, para não correres. Depois do 4 volta ao 1.</li>
+      <li><b>Conta.</b> Enquanto tocas, os números 1, 2, 3, 4 acendem um a um. Di-los em voz alta, para não correres. Depois do 4 volta ao 1. Se os esconderes, vês se já contas sem ajuda.</li>
       <li>Cada retângulo é uma nota. O que é duas vezes mais largo dura duas batidas: tocas uma vez e deixas soar.</li>
       <li><b>Repete.</b> Se falhares uma nota, a app para, diz o que ouviu e volta ao início desse grupo de quatro batidas. Se fores depressa demais, larga as cordas: bates primeiro na perna com a batida.</li></ol></section>`,
     videos: ["contar"],
@@ -564,8 +564,10 @@ function pararBanda() { const b = banda; banda = null; Micro.calar(); Voz.calar(
 const falar = texto => { if (dados.voz) Voz.dizer(texto.replace(/ \([^)]*\)/g, "")); }; // "Si (2.ª)" lê-se "Si"
 /* modo: "ouvir" (a app toca tudo), "aprender" (o aluno toca, com micro, e um erro volta ao início do compasso),
    "avaliar" (o aluno toca até ao fim, com micro) ou "acompanhar" (o aluno toca, sem micro) */
-const TENTATIVAS = 3; // no mesmo compasso, antes de parar e propor ir mais devagar
-async function tocarPauta(s, bpm, modo, aoFim, desde = 0) {
+const TENTATIVAS = 3; // no mesmo compasso, antes de propor uma ajuda. Repete-se sempre até sair, sem parar
+const SEM_SOM = 4; // vezes seguidas sem ouvir nota nenhuma: já não está ninguém a tocar
+/* aoFalhar(falhas seguidas, compasso) a cada engano, e com 0 falhas quando o compasso que custava já saiu. Devolve uma dica para juntar ao motivo. */
+async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
   const meu = ++pedido;
   banda = { parar() {} }; // o áudio pode demorar a acordar, e nesse tempo já se pode carregar em Parar
   await Micro.preparar();
@@ -594,7 +596,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0) {
     while (porDizer.length && agora > porDizer[0].limite) porDizer.shift(); // já não ia a tempo
     if (porDizer.length && agora >= porDizer[0].pedir() && !Voz.aFalar()) falar(porDizer.shift().texto);
   };
-  let t0, ini, base, primeira, porVer, toques, vistoB, vistoN, relogio, espera, falhas = 0, repeticoes = 0, atrasoCerto = null;
+  let t0, ini, base, primeira, porVer, toques, vistoB, vistoN, relogio, espera, falhas = 0, caladas = 0, atrasoCerto = null;
   const NOMES = { cedo: "cedo", tarde: "tarde", nada: "não ouvi", estranha: "não percebi", certo: "certo" };
   const pintar = (ate, final) => {
     const tocadas = ev.slice(primeira), passados = tocadas.filter(e => e.t + tempo * 0.5 + dados.atraso < ate);
@@ -639,10 +641,12 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0) {
   const fim = r => { Micro.calar(); Voz.calar(); banda = null; acabar(); aoFim(r); };
   /* Falhou: para a batida, mostra o que saiu e volta ao início do compasso */
   const repetir = (n, motivo, tipo, texto, perna = false) => {
-    Micro.calar(); Voz.calar(); repeticoes++;
+    Micro.calar(); Voz.calar();
     conta.forEach(c => c.className = ""); caixas.forEach(c => c.classList.remove("agora", "seguinte"));
-    if (++falhas >= TENTATIVAS) return fim({ parou: n, motivo, repeticoes });
-    titulo("Quase"); const p = $("#fala p"); if (p) p.textContent = motivo + (perna ? " Larga as cordas: primeiro bates na perna." : "");
+    const dica = aoFalhar(++falhas, n);
+    caladas = toques.length ? 0 : caladas + 1;
+    if (caladas >= SEM_SOM) return fim({ calado: true });
+    titulo("Quase"); const p = $("#fala p"); if (p) p.textContent = motivo + (perna ? " Larga as cordas: primeiro bates na perna." : "") + (dica ? " " + dica : "");
     sinal(tipo, texto); falar(motivo + (perna ? " Agora bate na perna e conta." : ""));
     espera = { ate: Micro.agora() + 2, n, motivo, perna };
   };
@@ -697,7 +701,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0) {
           return true;
         }
       }
-      falhas = 0;
+      if (falhas) aoFalhar(falhas = 0, compasso(e));
     }
     return false;
   };
@@ -726,7 +730,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0) {
       if (n >= 0) { marcar(ev[n].n, "alvo"); if (modo === "ouvir") vibrar(ev[n].n); }
     }
     if (t > ini + batidas * tempo + 0.5) {
-      if (modo === "aprender") { if (porVer < ev.length) return; guardar(); return fim({ repeticoes }); }
+      if (modo === "aprender") { if (porVer < ev.length) return; guardar(); return fim({ chegou: true }); }
       let r = null;
       if (modo === "avaliar") { const a = pintar(0, true); dados.atraso = a.atraso; guardar(); r = Aulas.resultado(a.estados); }
       fim(r);
@@ -757,9 +761,10 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
   const pautaHtml = s => {
     const compassos = [];
     for (const e of Aulas.ler(s.pauta)) (compassos[e.inicio >> 2] ||= []).push(e);
-    return `<div class="contagem" id="contagem" aria-hidden="true"><b>1</b><b>2</b><b>3</b><b>4</b></div>
+    return `<div class="contagem" id="contagem" aria-hidden="true" ${dados.numeros ? "" : "hidden"}><b>1</b><b>2</b><b>3</b><b>4</b></div>
       <ol class="pauta" id="pauta">${compassos.map(c => `<li>${c.map(e => `<span ${largura(e)}>${corda(e.n).nome}<small></small></span>`).join("")}</li>`).join("")}</ol>`;
   };
+  const opcaoNumeros = () => `<label class="linha"><input type="checkbox" id="numeros" style="width:24px;height:24px" ${dados.numeros ? "checked" : ""}> Mostrar os números 1, 2, 3, 4</label>`;
   const opcaoVoz = () => Voz.ha()
     ? `<div class="linha"><label class="linha"><input type="checkbox" id="voz" style="width:24px;height:24px" ${dados.voz ? "checked" : ""}> Voz a dizer as cordas</label><button class="bt leve" id="provarVoz">Experimentar a voz</button></div>`
     : `<p class="nota">Este aparelho não tem uma voz em português, por isso não te consigo dizer as cordas em voz alta.</p>`;
@@ -781,11 +786,12 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
         ${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
         <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
         ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
-        <div class="linha"><button class="bt" id="ligar">Começar</button>${s.contar ? "</div>" : `<button class="bt leve" id="recomecar" hidden>Voltar ao início</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${s.pauta && !s.melodia ? `<div id="opcaoVoz"></div>` : ""}${barraMicro}`}
+        <div class="linha"><button class="bt" id="ligar">Começar</button>${s.contar ? `</div>${opcaoNumeros()}` : `<button class="bt leve" id="recomecar" hidden>Voltar ao início</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${s.pauta ? opcaoNumeros() : ""}${s.pauta && !s.melodia ? `<div id="opcaoVoz"></div>` : ""}${barraMicro}`}
         <p class="nota">${A.nota}</p>`}`;
     caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ir(+b.dataset.s));
     if (!aberta) return;
     $("#ligar").onclick = comecar;
+    if ($("#numeros")) $("#numeros").onchange = e => { dados.numeros = e.target.checked; guardar(); if ($("#contagem")) $("#contagem").hidden = !dados.numeros; };
     if (s.contar) return;
     if (!s.pauta) mostrar([]);
     verOpcaoVoz();
@@ -807,6 +813,13 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
     if (!texto) return;
     a.innerHTML = `<p>${texto}</p><button class="bt leve">${rotuloBt}</button>`;
     a.lastChild.onclick = aoCarregar;
+  };
+  /* A tocar, a caixa da ajuda fica fora do ecrã: a ajuda vai para o lado do Parar, que está sempre à vista */
+  const atalho = (rotuloBt, aoCarregar) => {
+    $("#atalho")?.remove();
+    if (!rotuloBt) return;
+    $("#ligar").insertAdjacentHTML("afterend", `<button class="bt leve" id="atalho">${rotuloBt}</button>`);
+    $("#atalho").onclick = aoCarregar;
   };
   /* Tens a guitarra nas mãos: a app segue sozinha, a não ser que a mandes parar */
   const seguir = (segundos, titulo, texto) => {
@@ -887,14 +900,16 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
     if (meu !== pedido) return;
     const tempo = 60 / s.bpm, t0 = Micro.agora() + 0.4;
     for (let i = 0; i < s.contar + 4; i++) Micro.tique(t0 + i * tempo, i % 4 === 0);
-    let visto = -1;
+    let visto = -1, quieto = false;
     const relogio = setInterval(() => {
       const b = Math.floor((Micro.agoraOuvido() - t0) / tempo);
       if (b === visto || b < 0) return;
       visto = b;
       if (b >= s.contar + 4) { clearInterval(relogio); banda = null; sinal(); return passar("Já tens a batida no corpo."); }
       if (b === 4) dizer("Conta em voz alta e bate na perna", "Um número em cada batida. Depois do 4 volta ao 1.");
-      sinal(b < 4 ? "espera" : "toca", b < 4 ? "ouve" : "", 0, b % 4 + 1);
+      // com os números escondidos só se mostram os quatro de entrada, e o sinal fica quieto para não marcar o tempo
+      if (b < 4 || dados.numeros) { sinal(b < 4 ? "espera" : "toca", b < 4 ? "ouve" : "", 0, b % 4 + 1); quieto = false; }
+      else if (!quieto) { sinal("toca", "conta tu"); quieto = true; }
     }, 25);
     banda = { parar: () => { clearInterval(relogio); sinal(); pronto(); } };
   }
@@ -930,24 +945,13 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
       aTocar = true;
       const minha = escuta, p = await tocarPauta(s, s.bpm * devagar, s.melodia ? "avaliar" : "aprender", q => {
         if (escuta !== minha) return;
-        dados.falhas[s.id] = (dados.falhas[s.id] || 0) + (q.repeticoes || 0);
-        if (q.motivo) {
-          desde = q.parou; repetidas += q.repeticoes; pararEscuta(); verRecomecar(); $("#ouvi").textContent = "";
-          dizer("Descansa um bocadinho", `${q.motivo} Quando carregares em Começar, continuas no mesmo sítio.${desde ? " Também podes voltar ao início." : ""}`);
-          if (devagar === 1) ajudar("Isto está a custar, e é normal. Experimenta mais devagar. Também conta para passar.", "Tocar mais devagar", () => { devagar = 0.75; comecar(); });
-          // já foi devagar e continua preso: pode ser o microfone, e isso não deve travar quem tocou bem
-          else ajudar("Se tocaste bem, posso ter sido eu a ouvir mal. Podes tentar outra vez ou deixar este bocado para depois.", "Seguir para o próximo bocado", () => {
-            const fimPauta = Aulas.ler(s.pauta).at(-1);
-            if (++desde * 4 < fimPauta.inicio + fimPauta.dur) return comecar();
-            passar("Chegaste ao fim. Volta depois ao bocado que ficou por fazer.");
-          });
-          falar(`${q.motivo} Descansa um bocadinho.`);
-          $("#ligar").parentNode.scrollIntoView({ block: "nearest" }); // no telemóvel, a ajuda e os botões ficavam abaixo do ecrã
-          return;
+        if (q.calado) {
+          pararEscuta(); $("#ouvi").textContent = "";
+          dizer("Não te estou a ouvir", "Parei porque não ouvi nenhuma nota. Quando carregares em Começar, continuas no mesmo sítio.");
+          return falar("Não te estou a ouvir.");
         }
-        if (q.repeticoes >= 0) {
-          const n = repetidas + q.repeticoes;
-          passar(n ? `Chegaste ao fim. Repetiste ${n === 1 ? "uma vez" : n + " vezes"}, e é assim que se aprende.` : "Tudo certo à primeira.");
+        if (q.chegou) {
+          passar(repetidas ? `Chegaste ao fim. Repetiste ${repetidas === 1 ? "uma vez" : repetidas + " vezes"}, e é assim que se aprende.` : "Tudo certo à primeira.");
           return falar("Passaste.");
         }
         const detalhe = [[q.cedo, "cedo"], [q.tarde, "tarde"], [q.corda, "noutra corda"], [q.nada, "que não ouvi"]].filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(", ");
@@ -959,7 +963,24 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
         const conselho = texto + (q.cedo > q.tarde ? " Estás a correr: espera pela batida." : q.tarde > q.cedo ? " Estás a chegar tarde: prepara o dedo antes." : "");
         if (repete) seguir(8, "Quase. Vamos outra vez", conselho); else dizer("Quase. Tenta outra vez", conselho);
         if (falhas >= 2 && devagar > 0.7) ajudar("Isto está a custar, e é normal. Experimenta mais devagar. Também conta para passar.", "Tocar mais devagar", () => { devagar = 0.75; comecar(); });
-      }, s.melodia ? 0 : desde);
+      }, s.melodia ? 0 : desde, (n, compasso) => {
+        if (escuta !== minha) return;
+        if (!n) return atalho();
+        desde = compasso; repetidas++; falhou(); guardar(); // se parar aqui, continua neste compasso
+        if (n < TENTATIVAS) return;
+        const outraVez = () => { pararEscuta(true); comecar(); };
+        if (devagar === 1) {
+          atalho("Tocar mais devagar", () => { devagar = 0.75; outraVez(); });
+          return "Se quiseres, toca mais devagar. Também conta para passar.";
+        }
+        // já foi devagar e continua preso: pode ser o microfone, e isso não deve travar quem tocou bem
+        atalho("Saltar este bocado", () => {
+          const fimPauta = Aulas.ler(s.pauta).at(-1);
+          if (++desde * 4 < fimPauta.inicio + fimPauta.dur) return outraVez();
+          passar("Chegaste ao fim. Volta depois ao bocado que ficou por fazer.");
+        });
+        return "Se tocaste bem, posso ter ouvido mal. Podes saltar este bocado.";
+      });
       if (escuta !== minha) return;
       aoTocar = p.ouvido;
     };
@@ -1028,7 +1049,7 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
       aoTocarCorda = c => { if (banda) return; vibrar(c.n); Micro.tocar(c.freq); det.limpar(); };
       // o detetor conta amostras; aqui passa-se isso para o relógio do áudio
       return (x, fim) => { inicio = fim - (det.total + x.length) / sr; det.receber(x); };
-    }, () => { somarTreino(); aoTocarCorda = null; marcar(0); pronto(); verRecomecar(); });
+    }, () => { somarTreino(); atalho(); aoTocarCorda = null; marcar(0); pronto(); verRecomecar(); });
     if (!ligou || !escuta) return;
     desdeQuando = Date.now();
     if (!dados.dias.includes(hoje())) { dados.dias.push(hoje()); guardar(); }
