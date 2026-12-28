@@ -26,6 +26,10 @@ const NOTAS_ESQ = ["3-2", "2-1", "2-3", "1-1", "1-3"];
 const notasDe = s => [...new Set((s.pauta ? Aulas.ler(s.pauta) : s.ordem || [1, 2, 3]).map(tom))];
 const comEsquerda = s => notasDe(s).some(c => c.casa);
 /* O que a app sabe reconhecer: as cordas soltas e, nas aulas da mão esquerda, também as notas que lá se ensinam */
+/* Que dedo da mão esquerda ainda pode estar pousado: numa corda solta diferente não é preciso tirá-lo.
+   Só tem de sair quando se toca solta a corda em que ele está. */
+const pousado = (antes, c) => c.casa ? c : antes?.n === c.n ? null : antes;
+const maoSolta = p => p ? `podes deixar o ${dedoDe(p)} no ${p.nome}` : "";
 const conhecidas = s => comEsquerda(s) ? [...CORDAS, ...NOTAS_ESQ.map(tom)] : CORDAS;
 
 /* ---------- Dados guardados neste browser ---------- */
@@ -1044,6 +1048,8 @@ const AULAS = {
       <li>Põe a ponta do <b>dedo médio</b> esquerdo na 3.ª corda, na <b>casa 2</b>, encostado ao ferro do lado do corpo (como no desenho acima).</li>
       <li>O polegar esquerdo fica atrás do braço, direito, mais ou menos atrás do dedo médio. Só encosta, não aperta.</li>
       <li>Primeiro carregas com a esquerda, depois tocas com a direita. Se zumbir, chega o dedo ao ferro antes de fazeres mais força.</li>
+      <li><b>Do Lá para o Si, tiro o dedo?</b> Não precisas: estão em cordas diferentes, por isso podes deixar o dedo no Lá enquanto tocas o Si. Dobra-o bem, para não tocar na corda do Si e a abafar. O Lá fica a soar um bocadinho por baixo, e por agora não faz mal.</li>
+      <li><b>Do Lá para o Sol, tiro o dedo?</b> Sim: é a mesma corda, e só dá Sol sem o dedo. Levanta-o só um pouco, para ele ficar perto.</li>
       <li><b>Mão direita:</b> voltas a pousar o polegar na 6.ª corda (como nas Aulas 1 a 3) e alternas indicador e médio.</li></ol>
       <div class="explica"><h3>O que é a marca × numa melodia?</h3>
       <p>Numa melodia queres ouvir uma nota limpa de cada vez. Onde vês <b>×</b> (mudas depois de uma corda solta), encostas um dedo da mão direita de leve <b>na própria corda solta</b> (sem puxar!) para a calar:</p>
@@ -1154,6 +1160,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
   if (meu !== pedido) return null; // entretanto pararam, carregaram outra vez ou saíram do ecrã
   if (!(dados.atraso >= 0 && dados.atraso <= 0.5)) dados.atraso = VAZIO().atraso; // valor fora do normal (ex. fora da batida)
   const tempo = 60 / bpm, ev = Aulas.ler(s.pauta).map(e => ({ ...e, som: tom(e), midi: tom(e).midi }));
+  ev.forEach((e, i) => { e.dedo = pousado(ev[i - 1]?.dedo, e.som); });
   const batidas = ev.at(-1).inicio + ev.at(-1).dur, caixas = [...document.querySelectorAll("#pauta span")];
   const conta = [...document.querySelectorAll("#contagem b")], sei = conhecidas(s), notasQueSei = sei.map(c => c.midi);
   const compasso = e => e.inicio >> 2;
@@ -1195,9 +1202,25 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
   const NOMES = { cedo: "cedo", tarde: "tarde", nada: "não ouvi", estranha: "não percebi", certo: "certo" };
   /* Ao mudar de corda, o dedo que levanta também a faz soar: esse Sol a seguir a um Lá não é uma nota tocada */
   const aLevantar = (q, i) => {
-    const e = ev[i], antes = ev[i - 1];
-    return !!antes?.casa && antes.n !== e.n && q.midi !== e.midi && q.midi === corda(antes.n).midi && Math.abs(q.t - dados.atraso - e.t) < tempo * 0.45;
+    const e = ev[i], antes = ev[i - 1], t = q.t - dados.atraso;
+    if (!antes?.casa || antes.n === e.n || q.midi === e.midi || q.midi !== corda(antes.n).midi) return false;
+    if (Math.abs(t - e.t) < tempo * 0.45) return true;
+    // logo a seguir à nota: só é o dedo a levantar se essa nota se ouviu mesmo
+    return t > antes.t + 0.1 && t < e.t && toques.some(x => x.midi === antes.midi && x.t < q.t && Math.abs(x.t - dados.atraso - antes.t) < tempo * 0.45);
   };
+  /* A mão esquerda prepara-se antes da batida, e o dedo a pousar (ou a levantar, na mesma corda) já faz soar a nota nova.
+     Aqui o dedo pode adiantar-se sem a pessoa ter tocado antes do tempo. */
+  const dedoMuda = i => { const e = ev[i], antes = ev[i - 1]; return !!antes && antes.midi !== e.midi && (!!e.casa || (!!antes.casa && antes.n === e.n)); };
+  /* Se a nota nova se ouviu mais vezes do que as que havia para tocar, a primeira foi só o dedo */
+  const foiODedo = q => ev.some((e, i) => {
+    if (e.midi !== q.midi || !dedoMuda(i)) return false;
+    const de = ev[i - 1].t + 0.1, t = x => x.t - dados.atraso;
+    if (t(q) < de || t(q) > e.t - 0.08) return false;
+    const visto = Math.max(compasso(e), compasso(ev[Math.min(porVer, ev.length - 1)]));
+    let k = i; while (ev[k + 1]?.midi === e.midi && compasso(ev[k + 1]) <= visto) k++;
+    const iguais = toques.filter(x => x.midi === e.midi && t(x) >= de && t(x) < ev[k].t + tempo * 0.45);
+    return iguais[0] === q && iguais.length > k - i + 1;
+  });
   /* Com o polegar nos graves, tocar na corda certa e esbarrar logo a seguir na corda de baixo (em < 0.28s) */
   const esbarrou = (q, i) => {
     if (s.dedo !== "p") return false;
@@ -1205,7 +1228,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
     if (!e || e.n <= 1 || q.midi !== corda(e.n - 1).midi) return false;
     return toques.some(x => x.midi === e.midi && Math.abs(x.t - dados.atraso - e.t) < tempo * 0.45 && q.t > x.t && q.t - x.t < 0.28);
   };
-  const ruidoToque = q => ev.some((_, i) => aLevantar(q, i) || esbarrou(q, i));
+  const ruidoToque = q => foiODedo(q) || ev.some((_, i) => aLevantar(q, i) || esbarrou(q, i));
   /* A corda certa, mas tão longe da batida que não conta para nenhuma nota. Foi ouvida, por isso não se pode dizer "não ouvi" */
   const foraDaHora = e => {
     const d = (q, x) => q.t - dados.atraso - x.t, perto = tempo * 0.45;
@@ -1230,7 +1253,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
   const titulo = x => { const h = $("#fala h1"); if (h && h.textContent !== x) h.textContent = x; };
   const dicaGuia = (e, nova) => {
     if (!nova) return "Deixa soar e continua a contar.";
-    if (esquerda) return e.som.casa ? `Mão esquerda: ${dedoDe(e.som)} na casa ${e.som.casa}.` : "Corda solta, sem carregar.";
+    if (esquerda) return e.som.casa ? `Mão esquerda: ${dedoDe(e.som)} na casa ${e.som.casa}.` : e.dedo ? `Corda solta: ${maoSolta(e.dedo)}.` : "Corda solta, sem carregar.";
     if (s.dedo === "pim" || s.dedo === "pima") return `Mão direita: ${dedoDireito(e.som)}.`;
     if (s.dedo === "p") return "Mão direita: polegar (p).";
     return null;
@@ -1302,7 +1325,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       if (agora < e.t + dados.atraso + perto + 0.2) return false; // o detetor só diz a nota uma décima depois do toque
       // um toque a meio caminho, na corda da nota do lado, é essa nota fora de tempo e não uma corda errada nesta
       const daVizinha = q => { const d = q.t - dados.atraso - e.t; return q.midi !== e.midi && Math.abs(d) > tempo * 0.3 && ev[porVer + Math.sign(d)]?.midi === q.midi; };
-      const naHora = toques.filter(q => Math.abs(q.t - dados.atraso - e.t) < perto && !daVizinha(q) && !aLevantar(q, porVer) && !esbarrou(q, porVer));
+      const naHora = toques.filter(q => Math.abs(q.t - dados.atraso - e.t) < perto && !daVizinha(q) && !foiODedo(q) && !aLevantar(q, porVer) && !esbarrou(q, porVer));
       if (s.dedo === "p" && toques.some(q => esbarrou(q, porVer))) {
         const o = $("#ouvi");
         if (o) o.textContent = "A nota certa saiu, mas o polegar esbarrou na corda de baixo. Pousa-o antes da batida e faz um gesto mais curto, para fora.";
@@ -1312,7 +1335,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       if (naHora.length || tapada || foraDaHora(e)) porOuvir.delete(porVer); else porOuvir.add(porVer);
       if (naHora.length && !naHora.some(q => q.midi === e.midi) && !naHora.some(q => !notasQueSei.includes(q.midi))) {
         pintar(agora);
-        if (Aulas.aCorrer(ev.slice(primeira), toques, dados.atraso)) return correu(compasso(e));
+        if (Aulas.aCorrer(ev.slice(primeira), toques.filter(q => !ruidoToque(q)), dados.atraso)) return correu(compasso(e));
         const outra = sei.find(x => x.midi === naHora[0].midi);
         const dicaPolegar = s.dedo === "p" && outra.n === c.n - 1 ? ` Pousa primeiro o polegar na ${c.n}.ª e faz um gesto curto, sem esbarrar.` : "";
         repetir(compasso(e), `Saiu ${rotulo(outra)} e era ${rotulo(c)}.${dicaPolegar}`, "errado", `Saiu ${outra.nome}`, Aulas.engano(c, outra));
@@ -1322,7 +1345,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       // fim do compasso: as cordas que ouvi estão certas, falta ver se foi a tempo.
       // O atraso do aparelho mede-se no primeiro compasso certo e não muda: daí em diante, o que sobra é de quem toca
       const r = pintar(agora);
-      if (Aulas.aCorrer(ev.slice(primeira), toques, dados.atraso)) return correu(compasso(e));
+      if (Aulas.aCorrer(ev.slice(primeira), toques.filter(q => !ruidoToque(q)), dados.atraso)) return correu(compasso(e));
       const notas = ev.filter(x => compasso(x) === compasso(e));
       const doCompasso = toques.filter(q => !ruidoToque(q)).map(q => q.t - dados.atraso).filter(t => t > notas[0].t - tempo / 2 && t < e.t + tempo * 0.7);
       calados = doCompasso.length ? 0 : calados + 1;
@@ -1340,7 +1363,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       if (atrasoCerto === null && toques.length >= 4) atrasoCerto = dados.atraso = r.atraso;
       if (atrasoCerto !== null) {
         const desvios = notas.map(x => {
-          const q = toques.filter(q => q.midi === x.midi).map(q => q.t - atrasoCerto - x.t);
+          const q = toques.filter(q => q.midi === x.midi && !ruidoToque(q)).map(q => q.t - atrasoCerto - x.t);
           return q.sort((a, b) => Math.abs(a) - Math.abs(b))[0];
         }).filter(d => Math.abs(d) < perto); // as que não ouvi não contam
         const cedo = desvios.filter(d => d < -Aulas.FOLGA).length, tarde = desvios.filter(d => d > Aulas.FOLGA).length;
@@ -1405,7 +1428,8 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       if (!c) o.textContent = `Ouvi ${Som.nomeDeMidi(q.midi)} (não é uma das cordas desta aula).`;
       else if (perto && c.midi === perto.midi) {
         const ritmo = Math.abs(d) <= Aulas.FOLGA ? "a tempo" : Math.abs(d) < tempo * 0.45 ? (d < 0 ? "um pouco cedo" : "um pouco tarde") : "fora da batida";
-        o.textContent = `Ouvi ${rotulo(c)} — ${ritmo}.`;
+        // adiantada numa mudança de dedo, ainda não sei se foi o toque ou só o dedo a pousar
+        o.textContent = d < -Aulas.FOLGA && dedoMuda(ev.indexOf(perto)) ? `Ouvi ${rotulo(c)}.` : `Ouvi ${rotulo(c)} — ${ritmo}.`;
       } else o.textContent = `Ouvi ${rotulo(c)}.`;
     }
   } };
@@ -1621,7 +1645,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     }
     const usa = [...new Set(notasDe(s).map(c => c.n))], sei = conhecidas(s), esquerda = comEsquerda(s);
     let porAfinar = s.livre || Date.now() - dados.afinadoEm < MEIA_HORA ? [] : usa.map(corda);
-    let r = [], estranhas = 0, passo = 0, dedo = 0, alvo, anterior = null, aoTocar = null, aTocar = false;
+    let dedoNoBraco = null, r = [], estranhas = 0, passo = 0, dedo = 0, alvo, anterior = null, aoTocar = null, aTocar = false;
 
     let trocas = 0; // Si em vez de Sol, ou ao contrário
     const pedir = extra => {
@@ -1630,10 +1654,11 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
         return dizer("Toca à vontade", s.dicaLivre || "Mi, Si ou Sol, as três de baixo. Só com o indicador.");
       }
       alvo = tom(s.proxima ? s.proxima(passo, alvo?.n) : s.ordem[passo % s.ordem.length]);
+      dedoNoBraco = pousado(dedoNoBraco, alvo);
       marcar(s.semDica ? 0 : alvo, "alvo");
       dizer(`Toca ${s.semDica ? (alvo.n === 6 ? "Mi grave" : alvo.nome) : rotulo(alvo)}`, comDedo());
     };
-    const comDedo = () => esquerda ? `Mão esquerda: ${alvo.casa ? `${dedoDe(alvo)} na casa ${alvo.casa}` : "sem carregar"}. Mão direita: ${dedo % 2 ? "médio" : "indicador"}.`
+    const comDedo = () => esquerda ? `Mão esquerda: ${alvo.casa ? `${dedoDe(alvo)} na casa ${alvo.casa}` : maoSolta(dedoNoBraco) || "sem carregar"}. Mão direita: ${dedo % 2 ? "médio" : "indicador"}.`
       : s.dedo === "p" ? "Com o polegar (p)."
       : s.dedo === "a" ? "Com o anelar (a)."
       : s.dedo === "pim" || s.dedo === "pima" ? `Com o ${dedoDireito(alvo)}.`
