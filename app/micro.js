@@ -144,8 +144,8 @@ const Micro = (() => {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.value = forte ? 6500 : 5200;
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(forte ? 0.25 : 0.18, t + 0.003);
-    g.gain.linearRampToValueAtTime(0, t + 0.035);
+    g.gain.linearRampToValueAtTime(forte ? 0.25 : 0.18, t + 0.006);
+    g.gain.linearRampToValueAtTime(0, t + 0.036);
     o.connect(g).connect(ctx.destination); marcar(o, t); o.stop(t + 0.04);
   }
   function calar() { for (const n of marcados) { n.onended = null; try { n.stop(); } catch {} n.disconnect(); } marcados = []; }

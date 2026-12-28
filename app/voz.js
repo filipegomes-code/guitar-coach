@@ -45,8 +45,12 @@ const Voz = (() => {
     u.onstart = () => { comecou = performance.now(); atraso = Math.min(0.6, desde(pedida)); };
     u.onend = () => acabou(true);
     u.onerror = () => acabou(false);
-    if (atual) clearInterval(atual.vigia);
-    atual = { u, vigia }; // sem esta referência, o Chrome às vezes esquece-se de avisar que acabou
+    if (atual) {
+      clearInterval(atual.vigia);
+      atual.f.ate = Math.min(atual.f.ate, Micro.agora() ?? 0);
+      s.cancel();
+    }
+    atual = { u, vigia, f }; // sem esta referência, o Chrome às vezes esquece-se de avisar que acabou
     falas.push(f); if (falas.length > 12) falas.shift();
     s.speak(u);
   }
@@ -70,6 +74,6 @@ const Voz = (() => {
     /* Segundos entre pedir uma palavra e ela acabar de se ouvir */
     demora: texto => atraso + (medidas[texto] ?? previsto(texto) * vagar),
     /* Neste instante do relógio do áudio, o microfone podia estar a ouvir a voz? */
-    falava: (t, atrasoMicro) => falas.some(f => t > f.de - 0.05 && t < f.ate + atrasoMicro + 0.1),
+    falava: (t, atrasoMicro) => falas.some(f => t > f.de - 0.05 && t < Math.min(f.ate, f.de + 4) + atrasoMicro + 0.1),
   };
 })();
