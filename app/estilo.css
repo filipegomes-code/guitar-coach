@@ -46,12 +46,19 @@ nav a[aria-current]{background:var(--abeto);color:var(--pau);font-weight:600}
 .corda{stroke-linecap:butt;fill:none}
 /* O começo do braço, como se vê com a guitarra ao colo: a cabeça fica à esquerda */
 .dentro{isolation:isolate}
+.braco #fala{padding-bottom:26px}
 #braco,#pontos{display:none;position:absolute;left:182px;right:max(290px,calc(50% - 120px));bottom:0;height:300px;pointer-events:none}
 .braco #braco{display:grid;grid-template-columns:repeat(4,1fr);z-index:-1;background:#4a2435;border-left:9px solid #fff3d6}
 #braco b{border-right:4px solid #dccfd3;color:#fff;font-size:13px;font-weight:500;line-height:16px;text-align:center}
+#braco span{position:absolute;top:-22px;font-size:13px;font-weight:600;color:var(--pau)}
+#braco .lado-cabeca{left:-4px}
+#braco .lado-corpo{right:0}
 .braco #pontos{display:block;margin-left:9px}
 .braco #cordas circle{display:none}
-#pontos i{position:absolute;width:46px;height:46px;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;font-style:normal;font-weight:700;background:#fff;color:var(--pau);box-shadow:0 0 0 4px var(--abeto)}
+#pontos i,#pontos button{position:absolute;min-width:48px;height:48px;padding:0 12px;border:0;border-radius:999px;transform:translate(-50%,-50%);display:grid;place-content:center;text-align:center;font-style:normal;font-weight:700;line-height:1.05;background:#fff;color:var(--pau);box-shadow:0 0 0 4px var(--abeto)}
+#pontos button{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 3px var(--pau)}
+#pontos button:hover{background:var(--claro)}
+#pontos button small{display:block;font-size:11px;font-weight:500;color:var(--suave)}
 #pontos .prepara{outline:3px dashed #fff;outline-offset:5px}
 #pontos .errada{background:var(--rubro);color:#fff}
 #pontos .segue{background:#4a2435;color:#fff;box-shadow:none;border:2px dashed #fff}
@@ -60,6 +67,19 @@ nav a[aria-current]{background:var(--abeto);color:var(--pau);font-weight:600}
 .a-ouvir .onde{display:none}
 .onde li{background:var(--claro);border-radius:8px;padding:6px 12px}
 .onde b{font-size:19px;margin-right:4px}
+.explica{background:var(--claro);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
+.explica h3{font-size:18px}
+.passos-nota{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.passos-nota button{min-height:44px;padding:6px 12px;border-radius:10px;border:2px solid var(--pau);background:#fff;cursor:pointer;text-align:center;line-height:1.15}
+.passos-nota button:hover{background:var(--abeto)}
+.passos-nota button.destaque{background:var(--verde);border-color:var(--verde);color:#fff}
+.passos-nota button.destaque small{color:#e6f4f1}
+.passos-nota button b{display:block;font-size:17px}
+.passos-nota button small{display:block;font-size:12px;font-weight:500;color:var(--suave)}
+.passos-nota span{color:var(--suave);font-weight:700}
+.esquema{display:block;width:100%;max-width:440px;height:auto}
+.dedos.tres{grid-template-columns:repeat(3,1fr)}
+.dedos small{display:block;font-size:13px;opacity:.9;margin-top:2px}
 
 main{max-width:1208px;margin:auto;padding:36px 24px 80px;display:grid;gap:44px;outline:0}
 .duas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:48px;align-items:start}
@@ -159,7 +179,8 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
 .pauta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;list-style:none;padding:0}
 .pauta li{display:flex;gap:4px;border-left:3px solid var(--pau);padding-left:5px;max-width:none}
 .pauta span{flex:1 1 0;border-radius:8px;background:var(--claro);padding:6px 2px;text-align:center;font-weight:600;font-size:16px;line-height:1.2;min-height:60px;overflow:hidden}
-.pauta i{font-style:normal}.pauta .batidas{display:grid}.pauta .batidas b,.pauta .batidas u{display:block;font-weight:600;text-decoration:none}
+.pauta i{font-style:normal}.pauta .batidas{display:grid}.pauta .batidas b,.pauta .batidas u,.pauta .batidas em{display:block;font-weight:600;text-decoration:none;font-style:normal}
+.pauta .batidas em{font-size:11px;font-weight:500;opacity:.85;line-height:1.15}
 .pauta .batidas u{font-size:12px;font-weight:500}.pauta.sem-numeros .batidas u{display:none}
 .pauta .soa{border-left:2px dotted currentColor}.pauta .soa b{font-size:13px;font-weight:500;line-height:19px}
 .pauta [data-casa]{border-bottom:4px solid var(--pau)}
@@ -188,8 +209,10 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
   #cordas,#botoesCordas{height:240px}#botoesCordas button{height:36px}
   .colocar svg{grid-row:auto}.colocar p{align-self:center}.colocar .bt{grid-column:1/-1}
   #sinal{bottom:120px;width:172px;height:172px;font-size:20px}#sinal svg{width:80px;height:80px}#sinal b{font-size:76px}#sinal.toca b{font-size:46px}
-  #braco,#pontos{height:240px;right:24px}#pontos i{width:36px;height:36px;font-size:15px;box-shadow:0 0 0 3px var(--abeto)}
-  #braco b{font-size:11px;line-height:13px}
+  #braco,#pontos{height:240px;right:24px}#pontos i,#pontos button{min-width:38px;height:38px;padding:0 8px;font-size:14px;box-shadow:0 0 0 3px var(--abeto)}
+  #pontos button{box-shadow:0 0 0 2px var(--pau)}#pontos button small{font-size:10px}
+  #braco b{font-size:11px;line-height:13px}#braco span{font-size:12px;top:-20px}
+  .dedos.tres{grid-template-columns:repeat(3,1fr)}
   .braco #sinal{bottom:176px;width:108px;height:108px;font-size:14px}.braco #sinal svg{width:46px;height:46px}.braco #sinal b{font-size:44px}.braco #sinal.toca b{font-size:28px}
   .a-ouvir #exercicio>h2,.a-ouvir #exercicio>.series,.a-ouvir #exercicio>p:not(#ouvi):not(#fraco){display:none}
   .a-ouvir main{padding-top:16px}.a-ouvir #ouvi{font-size:18px;color:var(--pau);min-height:56px}

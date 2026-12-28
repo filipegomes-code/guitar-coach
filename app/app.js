@@ -21,6 +21,7 @@ function tom(x) {
 const DEDOS = ["", "indicador", "médio", "anelar", "mindinho"], DEDO_DA_CASA = [0, 1, 2, 4, 4]; // na casa 3 o mindinho não obriga a esticar a mão
 const dedoDe = c => DEDOS[DEDO_DA_CASA[c.casa]];
 const dedoDireito = c => c.n >= 4 ? "polegar (p)" : c.n === 3 ? "indicador (i)" : c.n === 2 ? "médio (m)" : "anelar (a)";
+const letraDireita = c => c.n >= 4 ? "p" : c.n === 3 ? "i" : c.n === 2 ? "m" : "a";
 const NOTAS_ESQ = ["3-2", "2-1", "2-3", "1-1", "1-3"];
 const notasDe = s => [...new Set((s.pauta ? Aulas.ler(s.pauta) : s.ordem || [1, 2, 3]).map(tom))];
 const comEsquerda = s => notasDe(s).some(c => c.casa);
@@ -87,6 +88,44 @@ function marcar(x, classe, errada, seguinte) {
 }
 /* Nas aulas da mão esquerda o palco mostra o começo do braço em vez da boca da guitarra */
 const verBraco = sim => $("#palco").classList.toggle("braco", sim);
+/* Antes de carregar em Começar, mostra no braço onde ficam as notas desta série (e deixa carregar para ouvir) */
+function mostrarAmostra(s) {
+  marcar(0);
+  if (!s || s.contar) return;
+  const notas = notasDe(s), pis = notas.filter(c => c.casa);
+  if (pis.length) {
+    $("#pontos").innerHTML = pis.map(c =>
+      `<button type="button" data-amostra="${c.n}-${c.casa}" style="left:${(c.casa - 0.3) * 25}%;top:${c.y / 3}%" aria-label="Ouvir ${rotulo(c)}">${c.nome}<small>${dedoDe(c)}</small></button>`).join("");
+  } else if (notas.length === 1) {
+    marcar(notas[0], "prepara");
+  }
+}
+$("#pontos").addEventListener("click", e => {
+  const b = e.target.closest("[data-amostra]");
+  if (!b || escuta || banda) return;
+  const c = tom(b.dataset.amostra);
+  vibrar(c.n); Micro.tocar(c.freq);
+});
+/* Botões interativos de ajuda nas aulas: ouvir notas passo a passo ou comparar duas oitavas (ex: 5.ª Lá e 3.ª casa 2) */
+let relogioDemo = null;
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-ouvir-nota]");
+  if (b) {
+    if (escuta || banda) pararEscuta();
+    clearTimeout(relogioDemo);
+    const c = tom(b.dataset.ouvirNota);
+    vibrar(c.n); Micro.tocar(c.freq); marcar(c, "alvo");
+    return;
+  }
+  const cmp = e.target.closest("[data-comparar]");
+  if (cmp) {
+    if (escuta || banda) pararEscuta();
+    clearTimeout(relogioDemo);
+    const [a, d] = cmp.dataset.comparar.split(",").map(tom);
+    vibrar(a.n); Micro.tocar(a.freq); marcar(a, "alvo");
+    relogioDemo = setTimeout(() => { vibrar(d.n); Micro.tocar(d.freq); marcar(d, "alvo"); }, 1250);
+  }
+});
 /* Sinal grande sobre a boca da guitarra, para se ver com o telemóvel longe. Sem argumentos, esconde. */
 const DESENHOS = { certo: "M14 34 L27 47 L51 19", errado: "M18 18 L47 47 M47 18 L18 47" };
 let relogioSinal;
@@ -274,6 +313,61 @@ const desenhoMola = `<svg class="cabeca" viewBox="0 0 360 178" role="img" aria-l
   <text x="352" y="156" text-anchor="end" font-size="15">braço</text></svg>`;
 const LETRAS = { 6: "E", 5: "A", 4: "D", 3: "G", 2: "B", 1: "E" };
 const ondeCravelha = n => `${n > 3 ? "em cima" : "em baixo"}, ${n === 6 || n === 1 ? "a mais perto do braço" : n === 5 || n === 2 ? "a do meio" : "a mais longe do braço"}`;
+
+/* ---------- Desenhos explicativos das aulas ---------- */
+/* Mão direita nos bordões: polegar à frente (lado do braço) a empurrar para baixo; i, m, a pousados nas finas */
+const desenhoPolegar = `<svg class="esquema" viewBox="0 0 420 190" role="img" aria-label="As seis cordas: o polegar (p) fica à esquerda, ligeiramente à frente dos outros dedos, e empurra para baixo nas três cordas grossas (6.ª, 5.ª e 4.ª). Indicador (i), médio (m) e anelar (a) pousam de leve nas cordas 3.ª, 2.ª e 1.ª.">
+  <rect x="6" y="6" width="408" height="178" rx="12" fill="#f7eff1"/>
+  <text x="20" y="26" font-size="13" font-weight="600" fill="#6b4d59">← para o braço</text>
+  <text x="400" y="26" text-anchor="end" font-size="13" font-weight="600" fill="#6b4d59">para a ponte →</text>
+  ${[6, 5, 4, 3, 2, 1].map((n, i) => {
+    const y = 46 + i * 23;
+    return `<line x1="86" y1="${y}" x2="400" y2="${y}" stroke="${n >= 4 ? "#6b4d59" : "#b8a8ae"}" stroke-width="${n >= 4 ? 3.5 : 2}"/>
+      <text x="76" y="${y + 5}" text-anchor="end" font-size="13" font-weight="700" fill="#2b0f1c">${n}.ª ${corda(n).nome}</text>`;
+  }).join("")}
+  <rect x="94" y="34" width="160" height="72" rx="10" fill="#0b6b5d" fill-opacity=".12" stroke="#0b6b5d" stroke-dasharray="4 4"/>
+  <circle cx="130" cy="54" r="16" fill="#0b6b5d"/><text x="130" y="60" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">p</text>
+  <path d="M130 74V98M123 91L130 99L137 91" fill="none" stroke="#0b6b5d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="152" y="51" width="94" height="40" rx="8" fill="#f7eff1" fill-opacity=".95"/>
+  <text x="199" y="67" text-anchor="middle" font-size="13" font-weight="700" fill="#0b6b5d">empurra</text>
+  <text x="199" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#0b6b5d">para baixo</text>
+  <circle cx="268" cy="115" r="14" fill="#2b0f1c"/><text x="268" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">i</text>
+  <circle cx="298" cy="138" r="14" fill="#2b0f1c"/><text x="298" y="143" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">m</text>
+  <circle cx="328" cy="161" r="14" fill="#2b0f1c"/><text x="328" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">a</text>
+  <rect x="320" y="110" width="84" height="36" rx="8" fill="#f7eff1" fill-opacity=".95"/>
+  <text x="362" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#6b4d59">pousam</text>
+  <text x="362" y="140" text-anchor="middle" font-size="12" font-weight="600" fill="#6b4d59">sem puxar</text></svg>`;
+
+/* Onde carregar dentro de uma casa: encostado ao ferro do lado do corpo, nunca em cima dele nem longe */
+const desenhoCasa = `<svg class="esquema" viewBox="0 0 420 156" role="img" aria-label="Uma casa do braço vista de frente: longe do ferro zumbe, encostado ao ferro do lado do corpo soa limpo, e em cima do ferro abafa.">
+  <rect x="6" y="6" width="408" height="144" rx="12" fill="#f7eff1"/>
+  <text x="20" y="25" font-size="13" font-weight="600" fill="#6b4d59">← cabeça (cravelhas)</text>
+  <text x="400" y="25" text-anchor="end" font-size="13" font-weight="600" fill="#6b4d59">corpo (boca) →</text>
+  <rect x="30" y="38" width="360" height="62" rx="6" fill="#4a2435"/>
+  <line x1="74" y1="38" x2="74" y2="100" stroke="#dccfd3" stroke-width="6"/>
+  <line x1="304" y1="38" x2="304" y2="100" stroke="#dccfd3" stroke-width="6"/>
+  <line x1="30" y1="69" x2="390" y2="69" stroke="#fffaf0" stroke-width="4"/>
+  <circle cx="134" cy="69" r="15" fill="#c4243b"/><path d="M128 63L140 75M140 63L128 75" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="258" cy="69" r="17" fill="#0b6b5d" stroke="#fff" stroke-width="3"/><path d="M250 69L256 75L267 62" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="304" cy="69" r="13" fill="#c4243b"/><path d="M299 64L309 74M309 64L299 74" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="134" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#c4243b">longe do ferro</text>
+  <text x="134" y="138" text-anchor="middle" font-size="12" fill="#6b4d59">a corda zumbe</text>
+  <text x="242" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#0b6b5d">encostado ao ferro</text>
+  <text x="242" y="138" text-anchor="middle" font-size="12" fill="#0b6b5d">som limpo!</text>
+  <text x="352" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#c4243b">no ferro</text>
+  <text x="352" y="138" text-anchor="middle" font-size="12" fill="#6b4d59">abafa</text></svg>`;
+
+/* Bloco interativo: explica visualmente e de ouvido como carregar nas casas sobe a nota na mesma corda */
+function blocoSubir(n, casas, titulo, texto, cmpCorda, cmpNota, cmpRotulo) {
+  const passos = [0, ...Array.from({ length: casas }, (_, i) => i + 1)].map(casa => {
+    const c = tom(casa ? `${n}-${casa}` : n), dest = casa === casas || (casas === 3 && casa === 1);
+    return `<button type="button" class="${dest ? "destaque" : ""}" data-ouvir-nota="${casa ? `${n}-${casa}` : n}"><b>${c.nome}</b><small>${casa ? `casa ${casa}` : "solta"}</small></button>`;
+  }).join("<span>→</span>");
+  return `<div class="explica"><h3>${titulo}</h3><p>${texto}</p>
+    <div class="passos-nota">${passos}</div>
+    <p class="nota">Carrega em cada nota acima para ouvires o som a subir e veres onde fica no braço.</p>
+    <button type="button" class="bt leve" data-comparar="${cmpCorda},${cmpNota}">${cmpRotulo}</button></div>`;
+}
 
 /* ---------- Percurso ---------- */
 const POSTURA = [
@@ -614,72 +708,87 @@ const AULAS = {
   },
   aula4: {
     nome: "Aula 4", titulo: "Aula 4: as cordas graves", resumo: "Tocar Ré, Lá e Mi grave com o polegar.", series: Aulas.AULA4, antes: "aula3",
-    intro: "Até aqui o polegar descansou na 6.ª corda. Agora é ele quem toca as três cordas grossas.",
+    intro: "Até aqui o polegar descansou na 6.ª corda. Agora é ele quem toca as três cordas grossas (as de cima).",
     fim: "Já dominas as três cordas graves com o polegar. A seguir, na Aula 5, juntas o polegar aos outros dedos.",
-    lado: () => `<section class="pilha"><h2>O polegar nos bordões</h2><ol class="pilha">
-      <li>Pousa de leve o indicador (i), o médio (m) e o anelar (a) nas cordas 3, 2 e 1, sem puxar. Ajudam a mão a ficar estável.</li>
-      <li>O polegar (p) fica um pouco à frente do indicador, para o lado do braço, e não escondido atrás dele.</li>
-      <li>Empurra a corda para baixo e ligeiramente para a frente, com a lateral da ponta do polegar, mantendo-o esticado.</li>
-      <li>Os bordões soam alto e durante muito tempo: toca sem força e deixa a nota soar com calma.</li>
-      <li>Se ainda não decoraste os nomes destas três cordas (4.ª Ré, 5.ª Lá, 6.ª Mi grave), podes fazer a parte 2 do teste na <a href="#aula0">Aula 0</a>, ou aprender já aqui a tocar.</li></ol></section>`,
+    lado: () => `<section class="pilha"><h2>Como toca o polegar</h2>
+      ${desenhoPolegar}
+      <ol class="pilha">
+      <li><b>Mão esquerda:</b> ainda não entra, fica solta.</li>
+      <li><b>Pousa os outros dedos:</b> encosta de leve o indicador (i), o médio (m) e o anelar (a) nas cordas 3, 2 e 1, sem puxar. Ajudam a mão a não abanar.</li>
+      <li><b>Polegar à frente:</b> o polegar (p) fica um pouco mais para o lado do braço do que o indicador, para não baterem um no outro.</li>
+      <li><b>Movimento:</b> empurra a corda para baixo com a lateral da ponta do polegar, mantendo-o esticado e sem força a mais.</li>
+      <li>Se ainda não sabes os nomes destas três cordas (4.ª Ré, 5.ª Lá, 6.ª Mi grave), podes fazer a parte 2 do teste na <a href="#aula0">Aula 0</a>, ou aprender já aqui a tocar.</li></ol></section>`,
     videos: [],
-    nota: "As cordas graves são a 4.ª (Ré), a 5.ª (Lá) e a 6.ª (Mi grave). Na pauta têm uma risca verde por cima.",
+    nota: "As três cordas grossas são a 4.ª (Ré), a 5.ª (Lá) e a 6.ª (Mi grave). Na pauta têm uma risca verde por cima e a letra p.",
     pergunta: "O polegar ficou à frente do indicador, sem bater nos outros dedos?",
   },
   aula5: {
     nome: "Aula 5", titulo: "Aula 5: polegar e dedos", resumo: "Juntar os graves às cordas finas, em arpejos com as seis cordas.", series: Aulas.AULA5, antes: "aula4",
-    intro: "Agora as seis cordas trabalham juntas: o polegar toca os graves e os outros dedos respondem nas finas.",
+    intro: "Agora as seis cordas trabalham juntas: o polegar toca as grossas e os outros dedos respondem nas finas.",
     fim: "Já usas os quatro dedos da mão direita nas seis cordas. A seguir, na Aula 6, entra a mão esquerda.",
-    lado: () => `<section class="pilha"><h2>Cada dedo na sua corda</h2><ol class="pilha">
-      <li><b>Polegar (p):</b> nas três cordas grossas (6.ª, 5.ª e 4.ª). Na pauta têm uma risca verde em cima.</li>
-      <li><b>Indicador (i):</b> na 3.ª corda (Sol).</li>
-      <li><b>Médio (m):</b> na 2.ª corda (Si).</li>
-      <li><b>Anelar (a):</b> entra a meio desta aula, na 1.ª corda (Mi agudo). É o dedo menos habituado a mexer sozinho, por isso vai devagar.</li>
-      <li><b>Deixa tudo soar:</b> num arpejo as notas misturam-se umas por cima das outras. É isso que dá o som cheio da guitarra clássica.</li></ol></section>`,
+    lado: () => `<section class="pilha"><h2>Cada dedo na sua corda</h2>
+      <p>Um <b>arpejo</b> é tocar as cordas uma a seguir à outra, deixando-as soar juntas — é o som típico da guitarra clássica. A mão esquerda continua solta.</p>
+      <div class="dedos"><div><b>p</b>polegar<small>6.ª, 5.ª, 4.ª (Mi, Lá, Ré)</small></div><div><b>i</b>indicador<small>3.ª (Sol)</small></div><div><b>m</b>médio<small>2.ª (Si)</small></div><div><b>a</b>anelar<small>1.ª (Mi agudo)</small></div></div>
+      <ol class="pilha">
+      <li>Na pauta, cada nota diz a letra do dedo (p, i, m ou a). As cordas grossas têm uma risca verde em cima.</li>
+      <li><b>O anelar (a)</b> entra a meio desta aula, na 1.ª corda. É o dedo menos habituado a mexer sozinho, por isso vai devagar.</li>
+      <li><b>Deixa tudo soar:</b> não abafes uma corda quando tocas a seguinte.</li></ol></section>`,
     videos: [],
-    nota: "Há duas cordas chamadas Mi: a 6.ª é o Mi grave (polegar) e a 1.ª é o Mi agudo (anelar).",
+    nota: "Há duas cordas chamadas Mi: a 6.ª é o Mi grave (p) e a 1.ª é o Mi agudo (a).",
     pergunta: "A mão ficou quieta por cima das cordas, sem saltar?",
   },
   aula6: {
-    nome: "Aula 6", titulo: "Aula 6: entra a mão esquerda", resumo: "O Lá, a primeira nota com a mão esquerda, e uma música com ele.", series: Aulas.AULA6, antes: "aula5",
-    intro: "Só uma nota nova: o Lá na 3.ª corda, casa 2. Tem o mesmo nome da 5.ª corda, mas este é mais agudo.",
+    nome: "Aula 6", titulo: "Aula 6: entra a mão esquerda", resumo: "Como funcionam as casas, o Lá na 3.ª corda e uma música com ele.", series: Aulas.AULA6, antes: "aula5",
+    intro: "Só uma nota nova: carregas na 3.ª corda (casa 2) e o Sol sobe para Lá.",
     fim: "Já tocas com as duas mãos. A seguir, a Aula 7 junta o Dó e o Ré.",
-    lado: () => `<section class="pilha"><h2>A mão esquerda</h2><ol class="pilha">
-      <li>As casas são os espaços entre os ferros do braço. A casa 1 é a que fica mais perto da cabeça da guitarra.</li>
-      <li>Põe a ponta do dedo médio na 3.ª corda, dentro da casa 2, encostada ao ferro do lado do corpo da guitarra. Não é em cima do ferro.</li>
+    lado: () => `<section class="pilha">
+      ${blocoSubir(3, 2, "Porque é que a 3.ª corda (Sol) passa a Lá?",
+        "Quando carregas numa casa, encurtas a corda e o som sobe passo a passo. Só existem 7 nomes de notas (Dó, Ré, Mi, Fá, Sol, Lá, Si) — por isso repetem-se mais graves e mais agudas, tal como o Mi da 6.ª e da 1.ª corda.",
+        5, "3-2", "Ouvir os dois Lás (5.ª corda e 3.ª, casa 2)")}
+      <h2>Onde pôr o dedo</h2>
+      ${desenhoCasa}
+      <ol class="pilha">
+      <li>Põe a ponta do <b>dedo médio</b> esquerdo na 3.ª corda, na <b>casa 2</b>, encostado ao ferro do lado do corpo (como no desenho acima).</li>
       <li>O polegar esquerdo fica atrás do braço, direito, mais ou menos atrás do dedo médio. Só encosta, não aperta.</li>
-      <li>O pulso fica direito e os dedos curvos, para não tocarem nas cordas do lado.</li>
-      <li>Primeiro carregas, depois tocas. Se a nota sair abafada ou a zumbir, chega o dedo ao ferro antes de fazeres mais força.</li>
-      <li>Na mão direita voltas a pousar o polegar na 6.ª corda, como nas Aulas 1 a 3, e alternas indicador e médio.</li></ol></section>`,
+      <li>Primeiro carregas com a esquerda, depois tocas com a direita. Se zumbir, chega o dedo ao ferro antes de fazeres mais força.</li>
+      <li><b>Mão direita:</b> voltas a pousar o polegar na 6.ª corda (como nas Aulas 1 a 3) e alternas indicador e médio.</li></ol></section>`,
     videos: ["primeiraNota"],
     nota: "É normal as pontas dos dedos ficarem doridas nos primeiros dias. Faz pouco de cada vez. Se te doer o pulso ou a mão, para.",
     pergunta: "O polegar esquerdo só encosta, ou está a apertar?",
   },
   aula7: {
     nome: "Aula 7", titulo: "Aula 7: Dó e Ré", resumo: "Duas notas novas na 2.ª corda e o Brilha, brilha, estrelinha.", series: Aulas.AULA7, antes: "aula6",
-    intro: "Duas notas novas na 2.ª corda: Dó e Ré. Este Ré tem o mesmo nome da 4.ª corda, mas é mais agudo.",
+    intro: "Duas notas novas na 2.ª corda (Si): carregas na casa 1 para Dó e na casa 3 para Ré.",
     fim: "Já tens seis notas seguidas nas cordas finas. A seguir, a Aula 8 vai para a 1.ª corda.",
-    lado: () => `<section class="pilha"><h2>Que dedo vai a cada casa</h2><ol class="pilha">
-      <li><b>Casa 1:</b> indicador. É aqui o Dó.</li>
-      <li><b>Casa 2:</b> médio. É aqui o Lá, que já conheces.</li>
-      <li><b>Casa 3:</b> mindinho. É aqui o Ré. Usamos o mindinho no início para não teres de esticar a mão; mais tarde também vais usar o anelar.</li>
+    lado: () => `<section class="pilha">
+      ${blocoSubir(2, 3, "Como a 2.ª corda (Si) sobe até ao Dó e ao Ré",
+        "Na 2.ª corda acontece o mesmo: cada casa sobe o som. O Ré da casa 3 é a mesma nota da 4.ª corda, mas uma oitava mais agudo.",
+        4, "2-3", "Ouvir os dois Rés (4.ª corda e 2.ª, casa 3)")}
+      <h2>Que dedo vai a cada casa</h2>
+      <div class="dedos tres"><div><b>casa 1</b>indicador<small>Dó (2.ª corda)</small></div><div><b>casa 2</b>médio<small>Lá (3.ª corda)</small></div><div><b>casa 3</b>mindinho<small>Ré (2.ª corda)</small></div></div>
+      <ol class="pilha">
+      <li>Usamos o <b>mindinho</b> na casa 3 no início para não teres de esticar a mão; mais tarde também vais usar o anelar.</li>
       <li>Deixa os dedos perto das cordas quando não estão a carregar. Quanto menos se mexem, mais fácil é chegar a tempo.</li>
       <li>Quando passas do Dó para o Ré, podes deixar o indicador pousado.</li></ol></section>`,
     videos: ["duasCordas"],
-    nota: "Se sair Si em vez de Dó ou Ré, a corda não ficou bem carregada.",
+    nota: "Se sair Si em vez de Dó ou Ré, a corda não ficou bem carregada junto ao ferro.",
     pergunta: "Os dedos ficaram perto das cordas?",
   },
   aula8: {
     nome: "Aula 8", titulo: "Aula 8: Fá, Sol e o Hino da Alegria", resumo: "As últimas duas notas das cordas finas e o Hino da Alegria.", series: Aulas.AULA8, antes: "aula7",
-    intro: "O mesmo desenho da Aula 7, agora na 1.ª corda. No fim tocas o Hino da Alegria.",
+    intro: "O mesmo desenho da Aula 7, agora na 1.ª corda (Mi): casa 1 é Fá e casa 3 é Sol agudo.",
     fim: "Tocaste o Hino da Alegria com as duas mãos. Já conheces as seis cordas soltas e todas as notas naturais das três cordas finas, nas primeiras casas.",
-    lado: () => `<section class="pilha"><h2>Antes de começares</h2><ol class="pilha">
-      <li>O Fá e o Sol ficam nas mesmas casas do Dó e do Ré, uma corda mais abaixo.</li>
+    lado: () => `<section class="pilha">
+      ${blocoSubir(1, 3, "Como a 1.ª corda (Mi) sobe até ao Fá e ao Sol",
+        "As mesmas casas da Aula 7, uma corda mais abaixo. O Sol da casa 3 é uma oitava mais agudo do que a 3.ª corda solta.",
+        3, "1-3", "Ouvir os dois Sóis (3.ª corda e 1.ª, casa 3)")}
+      <h2>Antes de começares</h2><ol class="pilha">
+      <li><b>Casa 1 (Fá):</b> indicador. <b>Casa 3 (Sol agudo):</b> mindinho.</li>
       <li>A 1.ª corda fica na borda do braço. Carrega a direito, para ela não fugir para fora.</li>
       <li>Antes de tocares o Hino, carrega em "Ouvir como soa" e diz os nomes das notas em voz alta.</li>
       <li>Do Mi para o Ré mudas de corda. É o sítio onde mais se falha, por isso vai devagar.</li></ol></section>`,
     videos: ["cincoMusicas"],
-    nota: "Se sair Mi em vez de Fá ou Sol, a corda não ficou bem carregada.",
+    nota: "Se sair Mi em vez de Fá ou Sol, a corda não ficou bem carregada junto ao ferro.",
     pergunta: "Que parte te custou mais? Volta a ela amanhã.",
   },
 };
@@ -952,10 +1061,17 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
   const caixa = $("#exercicio");
   const largura = e => `style="flex-grow:${e.dur}"`;
   const pautaHtml = s => {
-    const compassos = [];
-    for (const e of Aulas.ler(s.pauta)) (compassos[e.inicio >> 2] ||= []).push(e);
+    const compassos = [], lista = Aulas.ler(s.pauta);
+    for (const e of lista) (compassos[e.inicio >> 2] ||= []).push(e);
+    const doisMis = lista.some(e => e.n === 1 && !e.casa) && lista.some(e => e.n === 6 && !e.casa);
+    const pista = e => e.casa ? `c.${e.casa}`
+      : s.dedo === "pima" || s.dedo === "p" ? (doisMis && (e.n === 1 || e.n === 6) ? `${letraDireita(e)} · ${e.n}.ª` : letraDireita(e))
+      : "";
     /* Cada batida tem o seu lugar no retângulo: na primeira toca-se, nas outras a corda fica a soar */
-    const nota = e => `<span ${largura(e)}${e.casa ? ` data-casa="${e.casa}"` : e.n >= 4 ? ` data-baixo="1"` : ""}><i class="batidas" style="grid-template-columns:repeat(${e.dur},minmax(0,1fr))">${Array.from({ length: e.dur }, (_, i) => `<i class="${i ? "soa" : ""}"><b>${i ? "soa" : tom(e).nome}</b><u>${e.inicio % 4 + i + 1}</u></i>`).join("")}</i><small></small></span>`;
+    const nota = e => {
+      const p = pista(e);
+      return `<span ${largura(e)}${e.casa ? ` data-casa="${e.casa}"` : e.n >= 4 ? ` data-baixo="1"` : ""}><i class="batidas" style="grid-template-columns:repeat(${e.dur},minmax(0,1fr))">${Array.from({ length: e.dur }, (_, i) => `<i class="${i ? "soa" : ""}"><b>${i ? "soa" : tom(e).nome}</b>${!i && p ? `<em>${p}</em>` : ""}<u>${e.inicio % 4 + i + 1}</u></i>`).join("")}</i><small></small></span>`;
+    };
     return `<div class="contagem" id="contagem" aria-hidden="true" ${dados.numeros ? "" : "hidden"}><b>1</b><b>2</b><b>3</b><b>4</b></div>
       <ol class="pauta${dados.numeros ? "" : " sem-numeros"}" id="pauta">${compassos.map(c => `<li>${c.map(nota).join("")}</li>`).join("")}</ol>`;
   };
@@ -981,7 +1097,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
   };
   const desenhar = () => {
     const s = SERIES[serie];
-    verBraco(!s.contar && comEsquerda(s)); marcar(0);
+    verBraco(!s.contar && comEsquerda(s)); mostrarAmostra(s);
     const regra = s.livre || s.contar ? "" : s.melodia ? "Passas com três em cada quatro notas certas, das que eu ouvir." : s.pauta ? `Se sair outra ${comEsquerda(s) ? "nota" : "corda"}, voltas ao início desse bocado. Se eu não ouvir uma nota, segues em frente.` : `Passas com ${s.minimo} toques certos, se ${Aulas.PRECISA} dos últimos ${Aulas.JANELA} também o forem.`;
     caixa.innerHTML = `<h2>${s.titulo}</h2>
       <ol class="series">${SERIES.map((x, i) => `<li><button data-s="${i}" ${i > dados.feito[id] ? "disabled" : ""} ${i === serie ? "aria-current=true" : ""}>${x.curto}${x.extra ? " (extra)" : ""}</button></li>`).join("")}</ol>
@@ -1063,7 +1179,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     $("#ouvi").textContent = A.pergunta;
   };
   const botao = t => { const b = $("#ligar"); if (b) { b.textContent = t; b.parentNode.classList.toggle("fixos", t === "Parar"); } };
-  const pronto = () => { botao("Começar"); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); };
+  const pronto = () => { botao("Começar"); mostrarAmostra(SERIES[serie]); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); };
   /* Sem auscultadores a app não ouve quem toca: só a própria pessoa sabe se tocou até ao fim */
   const confirmar = () => {
     if (dados.feito[id] > serie) return passar("Chegaste ao fim.");
@@ -1286,6 +1402,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
 }
 
 function abrir() {
+  clearTimeout(relogioDemo);
   pararEscuta();
   aoTocarCorda = null; marcar(0); verBraco(false); $("#botoesCordas").classList.remove("mudo");
   const id = ecras[location.hash.slice(1)] ? location.hash.slice(1) : "percurso";

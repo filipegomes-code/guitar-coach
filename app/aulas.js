@@ -115,7 +115,7 @@ const Aulas = (() => {
     { id: "la-grave", curto: "Lá", titulo: "Só o Lá", texto: "A 5.ª corda. Só com o polegar.", dedo: "p", minimo: 10, ordem: [5] },
     { id: "re-grave", curto: "Ré", titulo: "Só o Ré", texto: "A 4.ª corda. Só com o polegar.", dedo: "p", minimo: 10, ordem: [4] },
     { id: "graves-ordem", curto: "Os três, sem batida", titulo: "Mi grave, Lá e Ré", texto: "Quatro toques em cada corda, depois dois, depois um. Vais da 6.ª até à 4.ª e voltas.", dedo: "p", minimo: 24, ordem: grupos([6, 5, 4, 5], [4, 2, 1]) },
-    { id: "graves-batida", curto: "Com a batida", titulo: "Os três bordões a tempo", texto: "Notas de duas batidas, para os graves soarem bem. A última dura quatro.", dedo: "p", bpm: 60, pauta: "6:2 6:2 | 5:2 5:2 | 4:2 4:2 | 5:2 5:2 | 6:2 5:2 | 4:2 5:2 | 6:2 5:2 | 6:4" },
+    { id: "graves-batida", curto: "Com a batida", titulo: "As três cordas graves a tempo", texto: "Notas de duas batidas, para os graves soarem bem. A última dura quatro.", dedo: "p", bpm: 60, pauta: "6:2 6:2 | 5:2 5:2 | 4:2 4:2 | 5:2 5:2 | 6:2 5:2 | 4:2 5:2 | 6:2 5:2 | 6:4" },
   ];
   const AULA5 = [
     { id: "arpejo-pim", curto: "Sem batida", titulo: "Polegar, indicador e médio", texto: "6.ª corda com o polegar (p), depois Sol (i), Si (m), Sol (i). Sem pressa.", dedo: "pima", minimo: 16, ordem: [6, 3, 2, 3] },
