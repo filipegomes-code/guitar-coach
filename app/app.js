@@ -1306,7 +1306,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
   return { ouvido: q => {
     if (espera) return;
     // a voz da app também entra no micro: enquanto ela fala só se aceita a nota certa, à hora certa
-    if (Voz.falava(q.t, dados.atraso) && !ev.some(e => e.midi === q.midi && Math.abs(q.t - dados.atraso - e.t) < tempo * 0.3)) return;
+    if (Voz.falava(q.t, dados.atraso) && !ev.some(e => e.midi === q.midi && Math.abs(q.t - dados.atraso - e.t) < tempo * 0.48)) return;
     if (q.t < t0 + 3.5 * tempo) { const p = $("#fala p"); if (p && q.t > t0) p.textContent = "Ainda não, isto é só a contagem. Espera pelo Toca!"; return; }
     toques.push(q); const c = sei.find(c => c.midi === q.midi); if (c) vibrar(c.n);
   } };

@@ -86,7 +86,7 @@ const Som = (() => {
       let s = h[0] * 1.3 + h[1] + h[2] * 0.8 + h[3] * 0.6 + h[4] * 0.5 + h[5] * 0.4;
       // sem harmónicos ímpares, a nota verdadeira está uma oitava acima
       s *= Math.min(1, 0.35 + impares / (pares + 0.01));
-      if (h[0] < 0.2) s *= 0.55;
+      if (h[0] < 0.2 && (midi > 46 || h[2] < 0.35)) s *= 0.55;
       if (!melhor || s > melhor.s) melhor = { s, midi, f };
     }
     if (melhor.s < 1.2) return null;
@@ -104,10 +104,14 @@ const Som = (() => {
     const { k, i } = fino, [a, b, c] = [novo[k - 1], novo[k], novo[k + 1]].map(v => Math.log(v + 1e-12));
     const freq = (k + (a - c) / (2 * (a - 2 * b + c) || 1)) * bin / i;
     const midi = Math.round(midiDeFreq(freq));
-    // Corda repetida ainda a soar: a fundamental já lá estava e parece que subiu uma oitava
-    if (anterior === midi - 12) {
-      const b = Math.round(freq / 2 / bin), alto = c => Math.max(...D.subarray(c - 2, c + 3));
-      if (alto(b) > 0.3 * alto(2 * b)) return { freq: freq / 2, midi: anterior };
+    // Corda repetida ou harmónico de um grave ainda a soar (ex.: 6.ª Mi a tapar a fundamental do 2.ª Si em D-A)
+    if (midi >= 52) {
+      const b0 = Math.round(freq / 2 / bin), alto = (X, c) => Math.max(...X.subarray(Math.max(1, c - 2), c + 3));
+      const d0 = alto(D, b0), a0 = alto(A, b0), d2 = alto(D, 2 * b0);
+      const tem3o = pico(freq * 1.5).m > 0.12 * max; // 3.º harmónico de freq/2: impossível na oitava acima!
+      if (d0 > 0.25 * d2 && (anterior === midi - 12 || tem3o || (a0 > 0.15 * d0 && d0 > a0 * 1.05))) {
+        return { freq: freq / 2, midi: midi - 12 };
+      }
     }
     return { freq, midi };
   }
@@ -117,7 +121,7 @@ const Som = (() => {
       this.sr = sr; this.aoOuvir = aoOuvir;
       this.buf = new Float32Array(32768); this.total = 0;
       this.passo = 512; this.resto = 0;
-      this.anterior = null; this.fluxos = []; this.ruido = 0.0005; this.volume = 0;
+      this.anterior = null; this.fluxos = []; this.ruido = 0.0005; this.volume = 0; this.volAlto = 0;
       this.pendente = null; this.ultimo = -1e9;
     }
     /* Últimas n amostras que acabam em `fim`. */
@@ -136,15 +140,26 @@ const Som = (() => {
     }
     analisar() {
       const w = this.janela(this.total, 1024), nivel = rms(w);
-      this.ruido = nivel < this.ruido ? this.ruido * 0.9 + nivel * 0.1 : Math.min(this.ruido * 1.002, 0.01);
-      // volume habitual deste microfone, para um micro fraco contar tanto como um forte
-      this.volume = Math.max(nivel, this.volume * 0.9985, 0.001);
-      const ganho = PARAM.comp / this.volume;
-      const E = espectro(w, 1024).subarray(2, 80).map(v => Math.log1p(ganho * v));
+      this.ruido = nivel < this.ruido ? this.ruido * 0.9 + nivel * 0.1 : Math.min(this.ruido * 1.0005, 0.006);
+      const S = espectro(w, 1024);
+      // graves (bins 1..3) e agudos (bins 4..79) com ganho próprio, comparados na MESMA escala (a do bloco anterior)
+      // para um ataque forte não encolher o próprio ganho no instante em que entra
+      const gBaixo = PARAM.comp / Math.max(this.volume, this.ruido * 6, 0.004);
+      const gAlto = PARAM.comp / Math.max(this.volAlto, this.ruido * 4, 0.003);
       let fluxo = 0;
-      if (this.anterior) for (let i = 0; i < E.length; i++) fluxo += Math.max(0, E[i] - this.anterior[i]);
-      fluxo /= E.length;
-      this.anterior = E;
+      if (this.anterior) {
+        for (let i = 1; i < 80; i++) {
+          const g = i < 4 ? gBaixo : gAlto;
+          fluxo += Math.max(0, Math.log1p(g * S[i]) - Math.log1p(g * this.anterior[i]));
+        }
+        fluxo /= 79;
+      }
+      this.anterior = S;
+      let eAlto = 0;
+      for (let i = 4; i < 80; i++) eAlto += S[i] * S[i];
+      const nivelAlto = Math.sqrt(eAlto / 2);
+      this.volume = Math.max(nivel, this.volume * 0.994, this.ruido * 6, 0.004);
+      this.volAlto = Math.max(nivelAlto, this.volAlto * 0.99, this.ruido * 4, 0.003);
       const media = [...this.fluxos].sort((a, b) => a - b)[this.fluxos.length >> 1] || 0;
       this.fluxos.push(fluxo); if (this.fluxos.length > 20) this.fluxos.shift();
       const { sr, total } = this, limiar = Math.max(PARAM.nivel, this.ruido * 2.5);
