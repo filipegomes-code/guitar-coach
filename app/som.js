@@ -327,6 +327,23 @@ const Som = (() => {
     }
   }
 
-  return { Afinador, freqDeMidi, midiDeFreq, nomeDeMidi, cents, rms, medirAltura, DetetorDeNotas, PARAM };
+  /* Energia de uma corda específica (1.º ao 3.º harmónico): serve para medir em tempo real se ela já calou. */
+  function energia(x, sr, freq) {
+    let soma = 0;
+    const L = x.length;
+    for (let h = 1; h <= 3; h++) {
+      const w = 2 * Math.PI * (freq * h) / sr;
+      let re = 0, im = 0;
+      for (let i = 0; i < L; i++) {
+        const v = x[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / L));
+        re += v * Math.cos(w * i); im += v * Math.sin(w * i);
+      }
+      const mag = Math.hypot(re, im) * 4 / L;
+      soma += mag * mag;
+    }
+    return Math.sqrt(soma);
+  }
+
+  return { Afinador, freqDeMidi, midiDeFreq, nomeDeMidi, cents, rms, energia, medirAltura, DetetorDeNotas, PARAM };
 })();
 if (typeof module !== "undefined") module.exports = Som;
