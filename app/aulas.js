@@ -126,11 +126,11 @@ const Aulas = (() => {
     { id: "graves-mistura", curto: "Misturadas", titulo: "As três graves misturadas", texto: "Digo-te o nome e tu encontras a corda grossa certa com o polegar. Só a mostro se te enganares.", dedo: "p", minimo: 12, ordem: [6, 4, 5, 6], proxima: sorteioGraves, semDica: true, extra: true },
   ];
   const AULA5 = [
-    { id: "arpejo-pim", curto: "Sem batida", titulo: "Polegar, indicador e médio", texto: "6.ª corda com o polegar (p), depois Sol (i), Si (m), Sol (i). Sem pressa.", dedo: "pima", minimo: 16, ordem: [6, 3, 2, 3] },
-    { id: "arpejo-baixos", curto: "Mudar o baixo", titulo: "O baixo muda, os dedos ficam", texto: "Com a batida, devagar. O polegar alterna entre 6.ª, 5.ª e 4.ª; indicador e médio ficam sempre no Sol e no Si.", dedo: "pima", bpm: 50, pauta: "6 3 2 3 | 6 3 2 3 | 5 3 2 3 | 4 3 2 3 | 6 3 2 3 | 5 3 2 3 | 4 3 2 3 | 6:4" },
-    { id: "anelar", curto: "Entra o anelar", titulo: "Entra o dedo anelar (a)", texto: "Agora vais até à 1.ª corda (Mi agudo) com o anelar: polegar na 6.ª, indicador na 3.ª, médio na 2.ª, anelar na 1.ª.", dedo: "pima", minimo: 16, ordem: [6, 3, 2, 1] },
-    { id: "arpejo-pima", curto: "Arpejo a tempo", titulo: "O arpejo clássico, a tempo", texto: "Sempre p, i, m, a. O baixo desce da 6.ª até à 4.ª e volta.", dedo: "pima", bpm: 50, pauta: "6 3 2 1 | 6 3 2 1 | 5 3 2 1 | 5 3 2 1 | 4 3 2 1 | 5 3 2 1 | 6 3 2 1 | 6:4" },
-    { id: "estudo-arpejo", curto: "Estudo de arpejo", titulo: "O teu primeiro estudo de arpejo", texto: "Um bocadinho mais depressa. Deixa cada baixo soar enquanto as cordas finas respondem.", dedo: "pima", bpm: 60, pauta: "6 3 2 1 | 6 3 2 3 | 5 3 2 1 | 5 3 2 3 | 4 3 2 1 | 5 3 2 3 | 6 3 2 1 | 6:4" },
+    { id: "arpejo-pim", curto: "Sem batida", titulo: "Polegar, indicador e médio", texto: "6.ª corda com o polegar (p), depois Sol (i), Si (m), Sol (i). Sem pressa: só os três dedos que já conheces.", dedo: "pim", minimo: 16, ordem: [6, 3, 2, 3] },
+    { id: "arpejo-dois-baixos", curto: "Dois baixos", titulo: "Alternar 6.ª e 5.ª", texto: "Com a batida, devagar. O polegar muda entre 6.ª (Mi grave) e 5.ª (Lá); indicador e médio ficam sempre no Sol e no Si.", dedo: "pim", bpm: 50, pauta: "6 3 2 3 | 6 3 2 3 | 5 3 2 3 | 5 3 2 3" },
+    { id: "arpejo-baixos", curto: "Três baixos", titulo: "O baixo muda, os dedos ficam", texto: "Agora entra também a 4.ª corda (Ré). Indicador e médio continuam sempre no Sol e no Si.", dedo: "pim", bpm: 50, pauta: "6 3 2 3 | 5 3 2 3 | 4 3 2 3 | 5 3 2 3 | 6 3 2 3 | 5 3 2 3 | 4 3 2 3 | 6:4" },
+    { id: "arpejo-contrario", curto: "Ao contrário", titulo: "Primeiro o médio, depois o indicador", texto: "Mesma ideia, mas começas pelo Si (m) e desces para o Sol (i): p, m, i, m.", dedo: "pim", bpm: 50, pauta: "6 2 3 2 | 5 2 3 2 | 4 2 3 2 | 6:4" },
+    { id: "estudo-arpejo", curto: "Estudo de arpejo", titulo: "O teu primeiro estudo de arpejo", texto: "Junta os dois desenhos, um bocadinho mais depressa. Deixa cada baixo soar enquanto as cordas finas respondem.", dedo: "pim", bpm: 60, pauta: "6 3 2 3 | 6 2 3 2 | 5 3 2 3 | 5 2 3 2 | 4 3 2 3 | 5 2 3 2 | 6 3 2 3 | 6:4" },
   ];
 
   /* ---------- Mão esquerda ----------
@@ -168,6 +168,18 @@ const Aulas = (() => {
     { id: "do-a-sol", curto: "Do Dó ao Sol", titulo: "Do Dó ao Sol, a subir e a descer", texto: "Dó e Ré na 2.ª corda, Mi, Fá e Sol na 1.ª. São as cinco notas do Hino da Alegria.", bpm: 50, pauta: "2-1 2-3 1 1-1 | 1-3:4 | 1-3 1-1 1 2-3 | 2-1:4" },
     { id: "hino-1", curto: "Primeira metade", titulo: "Hino da Alegria, primeira metade", texto: "De Beethoven. As notas andam quase sempre para a do lado. O fim da frase está simplificado: tocas notas iguais, uma em cada batida, sem apressar.", bpm: 50, pauta: HINO },
     { id: "hino", curto: "Música inteira", titulo: "Hino da Alegria", texto: "A segunda metade é igual à primeira, menos o fim, que acaba no Dó. Mantém o final de cada metade com notas iguais, uma por batida.", bpm: 60, pauta: HINO + " | " + HINO.replace("1 2-3 2-3:2", "2-3 2-1 2-1:2") },
+  ];
+
+  /* ---------- O dedo anelar (a) e o arpejo clássico p-i-m-a ----------
+     O anelar partilha tendões com o médio: primeiro acorda sozinho, depois separa-se do médio, e só no fim entra com o polegar. */
+  const AULA9 = [
+    { id: "som-anelar", curto: "Primeiro som", titulo: "Acordar o dedo anelar", texto: "Pousa o polegar na 6.ª corda, como na Aula 1, e toca a 1.ª corda (Mi agudo) à vontade só com o anelar (a). Aqui não há certo nem errado.", livre: true, dedo: "a", minimo: 6, ordem: [1], dicaLivre: "Polegar pousado na 6.ª corda. Toca a 1.ª corda (Mi agudo) só com o anelar (a)." },
+    { id: "so-anelar", curto: "Só o anelar", titulo: "Só o anelar na 1.ª corda", texto: "Sempre na 1.ª corda (Mi agudo), só com o anelar (a). Devagar, deixando o médio quieto.", dedo: "a", minimo: 12, ordem: [1] },
+    { id: "m-e-a", curto: "Médio e anelar", titulo: "Separar o médio do anelar", texto: "Sem batida: médio (m) no Si (2.ª) e anelar (a) no Mi agudo (1.ª). São os dois dedos que tendem a puxar um pelo outro.", dedo: "pima", minimo: 20, ordem: grupos([2, 1], [4, 2, 2, 1, 1, 1, 1]) },
+    { id: "i-m-a", curto: "Os três finos", titulo: "Indicador, médio e anelar", texto: "Polegar pousado na 6.ª: sobes pelo Sol (i), Si (m), Mi agudo (a) e voltas pelo Si (m).", dedo: "pima", minimo: 18, ordem: [3, 2, 1, 2] },
+    { id: "pima-livre", curto: "Entra o polegar", titulo: "Juntar o polegar: p, i, m, a", texto: "Sem batida: 6.ª corda (p), Sol (i), Si (m), Mi agudo (a).", dedo: "pima", minimo: 16, ordem: [6, 3, 2, 1] },
+    { id: "pima-tempo", curto: "Arpejo a tempo", titulo: "O arpejo clássico, a tempo", texto: "Com a batida, devagar. Sempre p, i, m, a enquanto o baixo muda entre 6.ª, 5.ª e 4.ª.", dedo: "pima", bpm: 50, pauta: "6 3 2 1 | 6 3 2 1 | 5 3 2 1 | 5 3 2 1 | 4 3 2 1 | 5 3 2 1 | 6 3 2 1 | 6:4" },
+    { id: "estudo-pima", curto: "Estudo p-i-m-a", titulo: "Estudo nas seis cordas", texto: "Um bocadinho mais depressa. Agora usas os quatro dedos da mão direita nas seis cordas.", dedo: "pima", bpm: 60, pauta: "6 3 2 1 | 6 3 2 3 | 5 3 2 1 | 5 3 2 3 | 4 3 2 1 | 5 3 2 3 | 6 3 2 1 | 6:4" },
   ];
 
   const precisas = series => series.filter(s => !s.extra).length;
@@ -257,6 +269,6 @@ const Aulas = (() => {
     ] };
   }
 
-  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, qual, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
+  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, qual, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;
