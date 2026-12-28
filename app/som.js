@@ -86,13 +86,15 @@ const Som = (() => {
       let s = h[0] * 1.3 + h[1] + h[2] * 0.8 + h[3] * 0.6 + h[4] * 0.5 + h[5] * 0.4;
       // sem harmónicos ímpares, a nota verdadeira está uma oitava acima
       s *= Math.min(1, 0.35 + impares / (pares + 0.01));
+      // ressonância da caixa (95–130 Hz): h[0] pode ser forte por baixo de Si/Sol, mas sem 3.º nem 5.º harmónico
+      if (h[1] > h[0] && h[2] + h[4] < 0.25 * (h[1] + h[3])) s *= 0.6;
       if (h[0] < 0.2 && (midi > 46 || h[2] < 0.35)) s *= 0.55;
       if (!melhor || s > melhor.s) melhor = { s, midi, f };
     }
     if (melhor.s < 1.2) return null;
-    // Palmas, voz e pancadas espalham a energia; numa corda ela está toda nos harmónicos
+    // Palmas, voz e pancadas espalham a energia acima da fundamental; abaixo dela pode haver ressonância da caixa
     let total = 0, naNota = 0;
-    for (let i = Math.ceil(70 / bin); i * bin < 2500; i++) {
+    for (let i = Math.ceil(Math.max(70, melhor.f * 0.8) / bin); i * bin < 2500; i++) {
       const e = novo[i] ** 2, f = i * bin, n = Math.max(1, Math.round(f / melhor.f));
       total += e;
       if (Math.abs(f - n * melhor.f) < 14 + f * 0.015) naNota += e;
@@ -104,12 +106,12 @@ const Som = (() => {
     const { k, i } = fino, [a, b, c] = [novo[k - 1], novo[k], novo[k + 1]].map(v => Math.log(v + 1e-12));
     const freq = (k + (a - c) / (2 * (a - 2 * b + c) || 1)) * bin / i;
     const midi = Math.round(midiDeFreq(freq));
-    // Corda repetida ou harmónico de um grave ainda a soar (ex.: 6.ª Mi a tapar a fundamental do 2.ª Si em D-A)
+    // Corda repetida ainda a soar, ou nota aguda que saltou uma oitava acima (ex.: 2.ª Si -> MIDI 71 com 6.ª Mi a soar)
     if (midi >= 52) {
       const b0 = Math.round(freq / 2 / bin), alto = (X, c) => Math.max(...X.subarray(Math.max(1, c - 2), c + 3));
-      const d0 = alto(D, b0), a0 = alto(A, b0), d2 = alto(D, 2 * b0);
-      const tem3o = pico(freq * 1.5).m > 0.12 * max; // 3.º harmónico de freq/2: impossível na oitava acima!
-      if (d0 > 0.25 * d2 && (anterior === midi - 12 || tem3o || (a0 > 0.15 * d0 && d0 > a0 * 1.05))) {
+      const d0 = alto(D, b0), d2 = alto(D, 2 * b0);
+      const tem3o = midi >= 66 && pico(freq * 1.5).m > 0.2 * max; // 3.º harmónico de freq/2: impossível na oitava acima
+      if ((anterior === midi - 12 && d0 > 0.4 * d2) || (tem3o && d0 > 0.25 * d2)) {
         return { freq: freq / 2, midi: midi - 12 };
       }
     }
