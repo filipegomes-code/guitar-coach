@@ -60,36 +60,55 @@ const Aulas = (() => {
 
   const sorteio = (_, antes) => { let n; do n = 1 + (Math.random() * 3 | 0); while (n === antes && Math.random() < 0.7); return n; };
 
+  /* id: nome fixo da série, para guardar onde custou mais. dedo: "i" quando ainda só se usa o indicador.
+     extra: não faz falta para acabar a aula. */
   const AULA1 = [
-    { curto: "Primeiro som", titulo: "Primeiro som", texto: "Toca as três cordas mais finas à vontade, pela ordem que quiseres. Aqui não há certo nem errado.", livre: true, minimo: 6, ordem: [1, 2, 3] },
-    { curto: "Mi", titulo: "Só o Mi", texto: "Toca a 1.ª corda, a mais fina.", minimo: 16, ordem: [1] },
-    { curto: "Si", titulo: "Só o Si", texto: "Toca a 2.ª corda.", minimo: 16, ordem: [2] },
-    { curto: "Sol", titulo: "Só o Sol", texto: "Toca a 3.ª corda.", minimo: 16, ordem: [3] },
-    { curto: "Mi e Si", titulo: "Mi e Si, lado a lado", texto: "Quatro toques em cada corda, depois dois, depois um.", minimo: 24, ordem: grupos([1, 2], [4, 2, 2, 1, 1, 1, 1]) },
-    { curto: "Si e Sol", titulo: "Si e Sol, lado a lado", texto: "O mesmo, uma corda mais acima.", minimo: 24, ordem: grupos([2, 3], [4, 2, 2, 1, 1, 1, 1]) },
-    { curto: "As três, com calma", titulo: "As três, com calma", texto: "Quatro toques em cada corda e depois dois.", minimo: 24, ordem: grupos([1, 2, 3], [4, 2, 2]) },
-    { curto: "Um toque em cada", titulo: "Mi, Si, Sol, um toque em cada", texto: "O dedo que toca cada corda muda de volta para volta. É normal parecer estranho.", minimo: 12, ordem: [1, 2, 3] },
-    { curto: "Misturadas", titulo: "As três misturadas", texto: "Digo-te o nome e tu encontras a corda. Só a mostro se te enganares.", minimo: 12, proxima: sorteio, semDica: true },
+    { id: "som", curto: "Primeiro som", titulo: "Primeiro som", texto: "Toca as três cordas mais finas à vontade, só com o indicador. Aqui não há certo nem errado.", livre: true, dedo: "i", minimo: 6, ordem: [1, 2, 3] },
+    { id: "mi", curto: "Mi", titulo: "Só o Mi", texto: "A 1.ª corda, a mais fina. Só com o indicador.", dedo: "i", minimo: 12, ordem: [1] },
+    { id: "si", curto: "Si", titulo: "Só o Si", texto: "A 2.ª corda. Só com o indicador.", dedo: "i", minimo: 12, ordem: [2] },
+    { id: "sol", curto: "Sol", titulo: "Só o Sol", texto: "A 3.ª corda. Só com o indicador.", dedo: "i", minimo: 12, ordem: [3] },
+    { id: "dois", curto: "Dois dedos", titulo: "Entra o segundo dedo", texto: "Sempre no Si: um toque com o indicador, um com o médio, e assim sempre.", minimo: 16, ordem: [2] },
+    { id: "mi-si", curto: "Mi e Si", titulo: "Mi e Si, lado a lado", texto: "Quatro toques em cada corda, depois dois, depois um.", minimo: 24, ordem: grupos([1, 2], [4, 2, 2, 1, 1, 1, 1]) },
+    { id: "si-sol", curto: "Si e Sol", titulo: "Si e Sol, lado a lado", texto: "O mesmo, uma corda mais acima.", minimo: 24, ordem: grupos([2, 3], [4, 2, 2, 1, 1, 1, 1]) },
+    { id: "calma", curto: "As três, com calma", titulo: "As três, com calma", texto: "Quatro toques em cada corda e depois dois. Vais até ao Sol e voltas pelo Si.", minimo: 24, ordem: grupos([1, 2, 3, 2], [4, 2]) },
+    { id: "volta", curto: "Ida e volta", titulo: "Mi, Si, Sol, Si", texto: "Um toque em cada corda. A mão vai sempre para a corda do lado.", minimo: 16, ordem: [1, 2, 3, 2] },
+    { id: "mistura", curto: "Misturadas", titulo: "As três misturadas", texto: "Digo-te o nome e tu encontras a corda. Só a mostro se te enganares.", minimo: 12, proxima: sorteio, semDica: true, extra: true },
   ];
   const AULA2 = [
-    { curto: "Uma por batida", titulo: "Uma nota em cada batida", texto: "Só o Si. Dás um toque de cada vez que ouves a batida, 16 toques seguidos.", bpm: 60, pauta: "2 2 2 2 | 2 2 2 2 | 2 2 2 2 | 2 2 2 2" },
-    { curto: "Mudar no 1", titulo: "Mudar de corda no 1", texto: "Quatro batidas em cada corda. A corda nova entra sempre no 1.", bpm: 60, pauta: "1 1 1 1 | 2 2 2 2 | 3 3 3 3 | 2 2 2 2" },
-    { curto: "Notas longas", titulo: "Notas de duas batidas", texto: "Toca no 1 e no 3. No 2 e no 4 deixas a corda soar.", bpm: 60, pauta: "1:2 1:2 | 2:2 2:2 | 3:2 3:2 | 2:2 2:2 | 1:2 2:2 | 3:2 2:2 | 1:2 2:2 | 3:4" },
-    { curto: "Curtas e longas", titulo: "Curtas e longas", texto: "Duas notas de uma batida e uma de duas. Conta sempre até 4.", bpm: 60, pauta: "1 1 1:2 | 2 2 2:2 | 3 3 3:2 | 2 2 2:2 | 1 2 3:2 | 3 2 1:2" },
+    { id: "contar", curto: "Sem guitarra", titulo: "Primeiro sem guitarra", texto: "Pousa a guitarra. Conta em voz alta, 1, 2, 3, 4, e bate com a mão na perna em cada número. São 20 segundos.", bpm: 60, contar: 16 },
+    { id: "batida", curto: "Uma por batida", titulo: "Uma nota em cada batida", texto: "Só o Si. Dás um toque de cada vez que ouves a batida, 16 toques seguidos.", bpm: 60, pauta: "2 2 2 2 | 2 2 2 2 | 2 2 2 2 | 2 2 2 2" },
+    { id: "no1", curto: "Mudar no 1", titulo: "Mudar de corda no 1", texto: "Quatro batidas em cada corda. A corda nova entra sempre no 1.", bpm: 60, pauta: "1 1 1 1 | 2 2 2 2 | 3 3 3 3 | 2 2 2 2" },
+    { id: "longas", curto: "Notas longas", titulo: "Notas de duas batidas", texto: "Toca no 1 e no 3. No 2 e no 4 deixas a corda soar.", bpm: 60, pauta: "1:2 1:2 | 2:2 2:2 | 3:2 3:2 | 2:2 2:2 | 1:2 2:2 | 3:2 2:2 | 1:2 2:2 | 3:4" },
   ];
   /* Peça original, feita para esta app: a parte do aluno só muda para a corda do lado. */
   const PARTE = "1 2 3 2 | 1 2 3 2 | 3 2 1 2 | 2:2 2:2 | 1 2 3 2 | 1 2 3 2 | 3 2 3 2 | 1:4";
   const MELODIA = [[76, 2], [74, 1], [71, 1], [67, 1], [69, 1], [71, 2], [74, 2], [71, 2], [71, 1], [69, 1], [67, 2],
     [76, 2], [74, 1], [71, 1], [67, 1], [69, 1], [71, 2], [74, 1], [71, 1], [69, 1], [67, 1], [76, 4]];
   const AULA3 = [
-    { curto: "Primeira metade", titulo: "A primeira metade", texto: "Quatro compassos. A mão anda sempre para a corda do lado.", bpm: 60, pauta: PARTE.split("|").slice(0, 4).join("|") },
-    { curto: "Inteira", titulo: "A música inteira", texto: "Oito compassos. A última nota fica a soar quatro batidas.", bpm: 60, pauta: PARTE },
-    { curto: "Com a melodia", titulo: "Tu e a melodia", texto: "Tocas a mesma parte e a app toca a melodia por cima.", bpm: 66, pauta: PARTE, melodia: MELODIA },
+    { id: "facil", curto: "Versão fácil", titulo: "A versão fácil", texto: "Dois toques em cada corda, devagar.", bpm: 50, pauta: "1 1 2 2 | 3 3 2 2 | 1 1 2 2 | 3:2 2:2" },
+    { id: "metade", curto: "Primeira metade", titulo: "A primeira metade", texto: "Agora mudas de corda em quase todas as batidas, sempre para a do lado. Continua devagar.", bpm: 50, pauta: PARTE.split("|").slice(0, 4).join("|") },
+    { id: "inteira", curto: "Inteira", titulo: "A música inteira", texto: "Um bocadinho mais depressa. A última nota fica a soar quatro batidas.", bpm: 60, pauta: PARTE },
+    { id: "melodia", curto: "Com a melodia", titulo: "Tu e a melodia", texto: "Tocas a mesma parte e a app toca a melodia por cima.", bpm: 60, pauta: PARTE, melodia: MELODIA, extra: true },
   ];
 
-  /* Quem já tinha feito séries na primeira versão não as perde. */
-  const daVersao1 = series => [0, 2, 3, 4, 8, 9][Math.min(series || 0, 5)];
+  const precisas = series => series.filter(s => !s.extra).length;
 
-  return { AULA1, AULA2, AULA3, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, resultado, daVersao1 };
+  /* As séries mudaram de número na versão 2. O que já estava feito continua feito. */
+  const daVersao1 = series => [0, 2, 3, 4, 8, 9][Math.min(series || 0, 5)];
+  const NOVOS = { aula1: [0, 1, 2, 3, 4, 6, 7, 8, 9, 10], aula2: [0, 2, 3, 4, 4], aula3: [0, 2, 3, 4] };
+  const paraVersao2 = feito => Object.fromEntries(Object.entries(NOVOS).map(([id, m]) => [id, m[Math.min(feito[id] || 0, m.length - 1)]]));
+
+  /* Aquecimento: das séries já passadas, a que custou mais; sem falhas, a última. */
+  function aquecer(aulas, feito, falhas) {
+    let melhor = null;
+    for (const [aula, series] of Object.entries(aulas)) series.slice(0, feito[aula]).forEach((s, serie) => {
+      if (s.livre || s.contar || s.melodia) return;
+      const n = falhas[s.id] || 0;
+      if (!melhor || n >= melhor.n) melhor = { aula, serie, n };
+    });
+    return melhor;
+  }
+
+  return { AULA1, AULA2, AULA3, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, resultado, daVersao1, paraVersao2, precisas, aquecer };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;
