@@ -534,7 +534,7 @@ const AULAS = {
       <li><b>Toca.</b> Quando aparecer "Toca!", dás um toque em cada batida, ao mesmo tempo que a ouves.</li>
       <li><b>Conta.</b> Enquanto tocas, os números 1, 2, 3, 4 acendem um a um. Di-los em voz alta, para não correres. Depois do 4 volta ao 1.</li>
       <li>Cada retângulo é uma nota. O que é duas vezes mais largo dura duas batidas: tocas uma vez e deixas soar.</li>
-      <li><b>Repete.</b> Se falhares uma nota, a app para, diz o que ouviu e volta ao início desse grupo de quatro batidas.</li></ol></section>`,
+      <li><b>Repete.</b> Se falhares uma nota, a app para, diz o que ouviu e volta ao início desse grupo de quatro batidas. Se fores depressa demais, larga as cordas: bates primeiro na perna com a batida.</li></ol></section>`,
     videos: ["contar"],
     nota: "O som demora a chegar ao microfone, e cada aparelho tem o seu atraso. Por isso vejo se manténs o tempo certo entre as notas. Se tocares sempre um bocadinho tarde, não dou por isso.",
     pergunta: "Contaste em voz alta? Continuaste a alternar os dedos?",
@@ -638,13 +638,31 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0) {
   const acabar = () => { clearInterval(relogio); sinal(); conta.forEach(c => c.className = ""); caixas.forEach(c => c.classList.remove("agora", "seguinte")); marcar(0); };
   const fim = r => { Micro.calar(); Voz.calar(); banda = null; acabar(); aoFim(r); };
   /* Falhou: para a batida, mostra o que saiu e volta ao início do compasso */
-  const repetir = (n, motivo, tipo, texto) => {
+  const repetir = (n, motivo, tipo, texto, perna = false) => {
     Micro.calar(); Voz.calar(); repeticoes++;
     conta.forEach(c => c.className = ""); caixas.forEach(c => c.classList.remove("agora", "seguinte"));
     if (++falhas >= TENTATIVAS) return fim({ parou: n, motivo, repeticoes });
-    titulo("Quase"); const p = $("#fala p"); if (p) p.textContent = motivo;
-    sinal(tipo, texto); falar(motivo);
-    espera = { ate: Micro.agora() + 2, n, motivo };
+    titulo("Quase"); const p = $("#fala p"); if (p) p.textContent = motivo + (perna ? " Larga as cordas: primeiro bates na perna." : "");
+    sinal(tipo, texto); falar(motivo + (perna ? " Agora bate na perna e conta." : ""));
+    espera = { ate: Micro.agora() + 2, n, motivo, perna };
+  };
+  const correu = n => { repetir(n, "Foste mais depressa do que a batida: espera por ela.", "duvida", "Depressa", true); return true; };
+  /* Quem foge à batida larga a guitarra: ouve quatro, bate quatro na perna e só depois volta às cordas */
+  const baterNaPerna = () => {
+    const ini = Micro.agora() + 0.4;
+    dizer("Primeiro só ouves", "Quatro batidas. Depois contas em voz alta e bates com a mão na perna.");
+    marcar(0); sinal();
+    for (let i = 0; i < 8; i++) Micro.tique(ini + i * tempo, i % 4 === 0);
+    espera.perna = { ini, visto: -1 };
+  };
+  const verPerna = () => {
+    const p = espera.perna, b = Math.floor((Micro.agoraOuvido() - p.ini) / tempo);
+    if (b === p.visto || b < 0) return;
+    p.visto = b;
+    if (b >= 8) return lancar(espera.n, espera.motivo);
+    if (b === 4) dizer("Conta em voz alta e bate na perna", "Um número em cada batida: 1, 2, 3, 4.");
+    conta.forEach((c, i) => c.className = i === b % 4 ? "on" : "");
+    sinal(b < 4 ? "espera" : "toca", b < 4 ? "ouve" : "na perna", 0, b % 4 + 1);
   };
   /* Vê as notas cuja hora já passou. Devolve true quando mandou repetir. */
   const conferir = agora => {
@@ -656,6 +674,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0) {
       const tapada = !naHora.length && Voz.falava(e.t + dados.atraso, 0); // a voz da app atrasou-se e falou por cima: a falha é minha
       if (!tapada && !naHora.some(q => q.midi === e.midi) && !naHora.some(q => !soltas.includes(q.midi))) {
         pintar(agora);
+        if (Aulas.aCorrer(ev.slice(primeira), toques, dados.atraso)) return correu(compasso(e));
         const outra = naHora.length && CORDAS.find(x => x.midi === naHora[0].midi);
         repetir(compasso(e), outra ? `Saiu ${rotulo(outra)} e era ${rotulo(c)}.` : `Não ouvi ${rotulo(c)}.`, outra ? "errado" : "duvida", outra ? `Saiu ${outra.nome}` : "Não ouvi");
         return true;
@@ -664,6 +683,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0) {
       // fim do compasso: as cordas estão certas, falta ver se foi a tempo.
       // O atraso do aparelho mede-se no primeiro compasso certo e não muda: daí em diante, o que sobra é de quem toca
       const r = pintar(agora);
+      if (Aulas.aCorrer(ev.slice(primeira), toques, dados.atraso)) return correu(compasso(e));
       if (atrasoCerto === null && toques.length >= 4) atrasoCerto = dados.atraso = r.atraso;
       if (atrasoCerto !== null) {
         const desvios = ev.filter(x => compasso(x) === compasso(e)).map(x => {
@@ -672,7 +692,8 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0) {
         });
         const cedo = desvios.filter(d => d < -Aulas.FOLGA).length, tarde = desvios.filter(d => d > Aulas.FOLGA).length;
         if (cedo + tarde > desvios.length / 2) {
-          repetir(compasso(e), cedo > tarde ? "Foste mais depressa do que a batida: espera por ela." : "Chegaste depois da batida: prepara o dedo antes.", "duvida", cedo > tarde ? "Cedo" : "Tarde");
+          if (cedo > tarde) return correu(compasso(e));
+          repetir(compasso(e), "Chegaste depois da batida: prepara o dedo antes.", "duvida", "Tarde");
           return true;
         }
       }
@@ -682,9 +703,10 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0) {
   };
   lancar(desde);
   relogio = setInterval(() => {
+    if (espera?.perna?.ini) return verPerna();
     if (espera) { // deixa acabar a frase, mas sem ficar preso a uma voz que não avisa
       const passou = Micro.agora() - espera.ate;
-      if (passou > (Voz.aFalar() ? 3 : 0)) { Voz.calar(); lancar(espera.n, espera.motivo); }
+      if (passou > (Voz.aFalar() ? 3 : 0)) { Voz.calar(); if (espera.perna) baterNaPerna(); else lancar(espera.n, espera.motivo); }
       return;
     }
     verVoz(Micro.agora());

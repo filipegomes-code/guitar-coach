@@ -50,6 +50,20 @@ const Aulas = (() => {
     });
     return { estados, atraso };
   }
+  /* Vai a fugir à batida? Vê os últimos toques: as cordas certas, pela ordem certa, mas mais juntas do que na pauta.
+     Sem isto, quem corre ouvia "saiu Si e era Mi", quando a corda estava certa e só chegou antes do tempo. */
+  function aCorrer(eventos, toques, atraso) {
+    const q = toques.slice(-4);
+    if (q.length < 3) return false;
+    const longe = i => Math.abs(q[0].t - atraso - eventos[i].t);
+    let j = -1; // onde na pauta começam estes toques: o sítio mais perto em que as cordas batem certo
+    for (let i = 0; i + q.length <= eventos.length; i++) if (q.every((x, k) => x.midi === eventos[i + k].midi) && (j < 0 || longe(i) < longe(j))) j = i;
+    if (j < 0) return false;
+    const e = eventos.slice(j, j + q.length), razao = (a, b) => (q[b].t - q[a].t) / (e[b].t - e[a].t);
+    const curtos = q.slice(1).filter((_, i) => razao(i, i + 1) < 0.9).length;
+    const adiantado = e.at(-1).t - (q.at(-1).t - atraso); // tremer um pouco não é correr
+    return adiantado > FOLGA && razao(0, q.length - 1) < 0.87 && curtos >= 2;
+  }
   /* Uma nota que não é de nenhuma corda solta não conta, nem a favor nem contra. */
   function resultado(estados) {
     const conta = t => estados.filter(e => e.tipo === t).length;
@@ -109,6 +123,6 @@ const Aulas = (() => {
     return melhor;
   }
 
-  return { AULA1, AULA2, AULA3, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, resultado, daVersao1, paraVersao2, precisas, aquecer };
+  return { AULA1, AULA2, AULA3, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, precisas, aquecer };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;
