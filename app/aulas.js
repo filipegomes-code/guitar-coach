@@ -269,6 +269,25 @@ const Aulas = (() => {
     ] };
   }
 
-  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, qual, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
+  /* Em que notas da pauta convém parar (abafar) a corda anterior?
+     - "graves": sempre que mudas de uma corda grave para outra.
+     - "arpejo": dentro do compasso deixa-se soar tudo; só se marca quando entra um baixo diferente.
+     - "melodia": quando mudas de corda depois de uma corda solta, que ficaria a soar por cima da nota seguinte. */
+  function abafar(lista, modo) {
+    let baixo = 0;
+    return lista.map((e, i) => {
+      if (modo === "graves") return i > 0 && e.n !== lista[i - 1].n;
+      if (modo === "arpejo") {
+        if (e.n < 4) return false;
+        const muda = !!baixo && e.n !== baixo;
+        baixo = e.n;
+        return muda;
+      }
+      if (modo === "melodia") return i > 0 && e.n !== lista[i - 1].n && !lista[i - 1].casa;
+      return false;
+    });
+  }
+
+  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, qual, JANELA, PRECISA, FOLGA, ler, abafar, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;

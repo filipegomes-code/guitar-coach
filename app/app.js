@@ -707,7 +707,7 @@ const AULAS = {
     pergunta: "A mão ficou solta até ao fim?",
   },
   aula4: {
-    nome: "Aula 4", titulo: "Aula 4: as cordas graves", resumo: "Tocar Ré, Lá e Mi grave com o polegar.", series: Aulas.AULA4, antes: "aula3",
+    nome: "Aula 4", titulo: "Aula 4: as cordas graves", resumo: "Tocar Ré, Lá e Mi grave com o polegar.", series: Aulas.AULA4, antes: "aula3", som: "graves",
     intro: "Até aqui o polegar descansou na 6.ª corda. Agora é ele quem toca as três cordas grossas (as de cima).",
     fim: "Já dominas as três cordas graves com o polegar. A seguir, na Aula 5, juntas o polegar aos outros dedos.",
     lado: () => `<section class="pilha"><h2>Como toca o polegar</h2>
@@ -730,7 +730,7 @@ const AULAS = {
     pergunta: "O polegar ficou à frente do indicador, sem bater nos outros dedos?",
   },
   aula5: {
-    nome: "Aula 5", titulo: "Aula 5: polegar e dedos", resumo: "Juntar o polegar nos graves ao indicador e médio nas finas.", series: Aulas.AULA5, antes: "aula4",
+    nome: "Aula 5", titulo: "Aula 5: polegar e dedos", resumo: "Juntar o polegar nos graves ao indicador e médio nas finas.", series: Aulas.AULA5, antes: "aula4", som: "arpejo",
     intro: "Agora o polegar e os outros dedos trabalham juntos — só com os três dedos que já conheces (p, i e m).",
     fim: "Já coordenas o polegar com o indicador e o médio. A seguir, na Aula 6, entra a mão esquerda.",
     lado: () => `<section class="pilha"><h2>Cada dedo na sua corda</h2>
@@ -746,7 +746,7 @@ const AULAS = {
     pergunta: "A mão ficou quieta por cima das cordas, sem saltar?",
   },
   aula6: {
-    nome: "Aula 6", titulo: "Aula 6: entra a mão esquerda", resumo: "Como funcionam as casas, o Lá na 3.ª corda e uma música com ele.", series: Aulas.AULA6, antes: "aula5",
+    nome: "Aula 6", titulo: "Aula 6: entra a mão esquerda", resumo: "Como funcionam as casas, o Lá na 3.ª corda e uma música com ele.", series: Aulas.AULA6, antes: "aula5", som: "melodia",
     intro: "Só uma nota nova: carregas na 3.ª corda (casa 2) e o Sol sobe para Lá.",
     fim: "Já tocas com as duas mãos. A seguir, a Aula 7 junta o Dó e o Ré.",
     lado: () => `<section class="pilha">
@@ -759,13 +759,14 @@ const AULAS = {
       <li>Põe a ponta do <b>dedo médio</b> esquerdo na 3.ª corda, na <b>casa 2</b>, encostado ao ferro do lado do corpo (como no desenho acima).</li>
       <li>O polegar esquerdo fica atrás do braço, direito, mais ou menos atrás do dedo médio. Só encosta, não aperta.</li>
       <li>Primeiro carregas com a esquerda, depois tocas com a direita. Se zumbir, chega o dedo ao ferro antes de fazeres mais força.</li>
-      <li><b>Mão direita:</b> voltas a pousar o polegar na 6.ª corda (como nas Aulas 1 a 3) e alternas indicador e médio.</li></ol></section>`,
+      <li><b>Mão direita:</b> voltas a pousar o polegar na 6.ª corda (como nas Aulas 1 a 3) e alternas indicador e médio.</li>
+      <li><b>Parar uma corda:</b> numa melodia queres uma nota limpa de cada vez. Se uma corda solta ficar a soar quando mudas de corda, encosta-lhe de leve a ponta de um dedo para a calar.</li></ol></section>`,
     videos: ["primeiraNota"],
     nota: "É normal as pontas dos dedos ficarem doridas nos primeiros dias. Faz pouco de cada vez. Se te doer o pulso ou a mão, para.",
     pergunta: "O polegar esquerdo só encosta, ou está a apertar?",
   },
   aula7: {
-    nome: "Aula 7", titulo: "Aula 7: Dó e Ré", resumo: "Duas notas novas na 2.ª corda e o Brilha, brilha, estrelinha.", series: Aulas.AULA7, antes: "aula6",
+    nome: "Aula 7", titulo: "Aula 7: Dó e Ré", resumo: "Duas notas novas na 2.ª corda e o Brilha, brilha, estrelinha.", series: Aulas.AULA7, antes: "aula6", som: "melodia",
     intro: "Duas notas novas na 2.ª corda (Si): carregas na casa 1 para Dó e na casa 3 para Ré.",
     fim: "Já tens seis notas seguidas nas cordas finas. A seguir, a Aula 8 vai para a 1.ª corda.",
     lado: () => `<section class="pilha">
@@ -783,7 +784,7 @@ const AULAS = {
     pergunta: "Os dedos ficaram perto das cordas?",
   },
   aula8: {
-    nome: "Aula 8", titulo: "Aula 8: Fá, Sol e o Hino da Alegria", resumo: "As últimas duas notas das cordas finas e o Hino da Alegria.", series: Aulas.AULA8, antes: "aula7",
+    nome: "Aula 8", titulo: "Aula 8: Fá, Sol e o Hino da Alegria", resumo: "As últimas duas notas das cordas finas e o Hino da Alegria.", series: Aulas.AULA8, antes: "aula7", som: "melodia",
     intro: "O mesmo desenho da Aula 7, agora na 1.ª corda (Mi): casa 1 é Fá e casa 3 é Sol agudo.",
     fim: "Tocaste o Hino da Alegria com as duas mãos. A seguir, na Aula 9, entra o último dedo da mão direita: o anelar (a).",
     lado: () => `<section class="pilha">
@@ -800,7 +801,7 @@ const AULAS = {
     pergunta: "Que parte te custou mais? Volta a ela amanhã.",
   },
   aula9: {
-    nome: "Aula 9", titulo: "Aula 9: o dedo anelar e o arpejo p-i-m-a", resumo: "Acordar o anelar passo a passo e tocar arpejos completos nas seis cordas.", series: Aulas.AULA9, antes: "aula8",
+    nome: "Aula 9", titulo: "Aula 9: o dedo anelar e o arpejo p-i-m-a", resumo: "Acordar o anelar passo a passo e tocar arpejos completos nas seis cordas.", series: Aulas.AULA9, antes: "aula8", som: "arpejo",
     intro: "Falta só um dedo da mão direita: o anelar (a). Primeiro acorda sozinho na 1.ª corda, depois separa-se do médio e só no fim junta-se ao polegar.",
     fim: "Usas agora os quatro dedos da mão direita nas seis cordas, além da mão esquerda nas cordas finas. Parabéns!",
     lado: () => `<section class="pilha"><h2>Os quatro dedos da mão direita</h2>
@@ -1098,9 +1099,15 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     ${A.videos.length ? `<section class="duas">${A.videos.map(video).join("")}</section>` : ""}`;
   const caixa = $("#exercicio");
   const largura = e => `style="flex-grow:${e.dur}"`;
+  const legendaSom = (modo, temMarcas) => {
+    if (modo === "graves" && temMarcas) return `<p class="dica-som"><b>× Pára a corda grave anterior:</b> encosta-lhe o polegar de leve ao mudar de corda, para os graves não se misturarem. <span>A app não consegue confirmar se paraste — guia-te pelo ouvido.</span></p>`;
+    if (modo === "arpejo") return `<p class="dica-som"><b>Deixa as cordas soar juntas</b> dentro do compasso.${temMarcas ? ` Onde vês <b>×</b> (baixo novo), encosta o polegar ao baixo anterior se quiseres o som mais limpo.` : ""} <span>A app não avalia se abafaste — é com o teu ouvido.</span></p>`;
+    if (modo === "melodia" && temMarcas) return `<p class="dica-som"><b>Uma nota limpa de cada vez:</b> onde vês <b>×</b> (mudas depois de uma corda solta), encosta um dedo de leve à corda anterior para a parar. <span>A app não consegue verificar se abafaste — usa o teu ouvido.</span></p>`;
+    return "";
+  };
   const pautaHtml = s => {
-    const compassos = [], lista = Aulas.ler(s.pauta);
-    for (const e of lista) (compassos[e.inicio >> 2] ||= []).push(e);
+    const compassos = [], lista = Aulas.ler(s.pauta), marcas = Aulas.abafar(lista, A.som);
+    lista.forEach((e, i) => (compassos[e.inicio >> 2] ||= []).push({ ...e, abafar: marcas[i] }));
     const doisMis = lista.some(e => e.n === 1 && !e.casa) && lista.some(e => e.n === 6 && !e.casa);
     const pista = e => e.casa ? `c.${e.casa}`
       : s.dedo === "pima" || s.dedo === "pim" || s.dedo === "p" ? (doisMis && (e.n === 1 || e.n === 6) ? `${letraDireita(e)} · ${e.n}.ª` : letraDireita(e))
@@ -1108,9 +1115,9 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     /* Cada batida tem o seu lugar no retângulo: na primeira toca-se, nas outras a corda fica a soar */
     const nota = e => {
       const p = pista(e);
-      return `<span ${largura(e)}${e.casa ? ` data-casa="${e.casa}"` : e.n >= 4 ? ` data-baixo="1"` : ""}><i class="batidas" style="grid-template-columns:repeat(${e.dur},minmax(0,1fr))">${Array.from({ length: e.dur }, (_, i) => `<i class="${i ? "soa" : ""}"><b>${i ? "soa" : tom(e).nome}</b>${!i && p ? `<em>${p}</em>` : ""}<u>${e.inicio % 4 + i + 1}</u></i>`).join("")}</i><small></small></span>`;
+      return `<span ${largura(e)}${e.casa ? ` data-casa="${e.casa}"` : e.n >= 4 ? ` data-baixo="1"` : ""}${e.abafar ? ` data-abafar="1" title="Pára a corda anterior"` : ""}><i class="batidas" style="grid-template-columns:repeat(${e.dur},minmax(0,1fr))">${Array.from({ length: e.dur }, (_, i) => `<i class="${i ? "soa" : ""}"><b>${i ? "soa" : tom(e).nome}</b>${!i && p ? `<em>${p}</em>` : ""}<u>${e.inicio % 4 + i + 1}</u></i>`).join("")}</i><small></small></span>`;
     };
-    return `<div class="contagem" id="contagem" aria-hidden="true" ${dados.numeros ? "" : "hidden"}><b>1</b><b>2</b><b>3</b><b>4</b></div>
+    return `${legendaSom(A.som, marcas.some(Boolean))}<div class="contagem" id="contagem" aria-hidden="true" ${dados.numeros ? "" : "hidden"}><b>1</b><b>2</b><b>3</b><b>4</b></div>
       <ol class="pauta${dados.numeros ? "" : " sem-numeros"}" id="pauta">${compassos.map(c => `<li>${c.map(nota).join("")}</li>`).join("")}</ol>`;
   };
   const opcaoNumeros = () => `<label class="linha"><input type="checkbox" id="numeros" style="width:24px;height:24px" ${dados.numeros ? "checked" : ""}> Mostrar os números 1, 2, 3, 4</label>`;
