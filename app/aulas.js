@@ -75,6 +75,7 @@ const Aulas = (() => {
   }
 
   const sorteio = (_, antes) => { let n; do n = 1 + (Math.random() * 3 | 0); while (n === antes && Math.random() < 0.7); return n; };
+  const sorteioGraves = (_, antes) => { let n; do n = 4 + (Math.random() * 3 | 0); while (n === antes && Math.random() < 0.7); return n; };
 
   /* id: nome fixo da série, para guardar onde custou mais. dedo: "i" quando ainda só se usa o indicador.
      extra: não faz falta para acabar a aula. */
@@ -108,14 +109,21 @@ const Aulas = (() => {
   ];
 
   /* ---------- Cordas graves e arpejos (só mão direita) ----------
-     Antes da mão esquerda, liberta-se o polegar (p) nas três cordas grossas e junta-se às finas com o anelar (a). */
+     Antes da mão esquerda, liberta-se o polegar (p) nas três cordas grossas (com a mesma escada das Aulas 1 e 2:
+     sem batida, bater na perna, uma por batida, mudar no 1 e notas longas) e depois junta-se às finas com o anelar (a). */
   const AULA4 = [
     { id: "som-graves", curto: "Primeiro som", titulo: "Primeiro som com o polegar", texto: "Toca as três cordas grossas à vontade, só com o polegar (p). Aqui não há certo nem errado.", livre: true, dedo: "p", minimo: 6, ordem: [6, 5, 4], dicaLivre: "Ré, Lá ou Mi grave, as três de cima. Só com o polegar (p)." },
     { id: "mi-grave", curto: "Mi grave", titulo: "Só o Mi grave", texto: "A 6.ª corda, a mais grossa de todas. Só com o polegar.", dedo: "p", minimo: 10, ordem: [6] },
     { id: "la-grave", curto: "Lá", titulo: "Só o Lá", texto: "A 5.ª corda. Só com o polegar.", dedo: "p", minimo: 10, ordem: [5] },
     { id: "re-grave", curto: "Ré", titulo: "Só o Ré", texto: "A 4.ª corda. Só com o polegar.", dedo: "p", minimo: 10, ordem: [4] },
-    { id: "graves-ordem", curto: "Os três, sem batida", titulo: "Mi grave, Lá e Ré", texto: "Quatro toques em cada corda, depois dois, depois um. Vais da 6.ª até à 4.ª e voltas.", dedo: "p", minimo: 24, ordem: grupos([6, 5, 4, 5], [4, 2, 1]) },
-    { id: "graves-batida", curto: "Com a batida", titulo: "Os três bordões a tempo", texto: "Notas de duas batidas, para os graves soarem bem. A última dura quatro.", dedo: "p", bpm: 60, pauta: "6:2 6:2 | 5:2 5:2 | 4:2 4:2 | 5:2 5:2 | 6:2 5:2 | 4:2 5:2 | 6:2 5:2 | 6:4" },
+    { id: "mi-la-graves", curto: "Mi grave e Lá", titulo: "Mi grave e Lá, lado a lado", texto: "Quatro toques em cada corda, depois dois, depois um. Sempre com o polegar.", dedo: "p", minimo: 20, ordem: grupos([6, 5], [4, 2, 2, 1, 1, 1, 1]) },
+    { id: "la-re-graves", curto: "Lá e Ré", titulo: "Lá e Ré, lado a lado", texto: "O mesmo, entre a 5.ª e a 4.ª corda.", dedo: "p", minimo: 20, ordem: grupos([5, 4], [4, 2, 2, 1, 1, 1, 1]) },
+    { id: "graves-ordem", curto: "As três, sem batida", titulo: "Mi grave, Lá e Ré", texto: "Quatro toques em cada corda, depois dois, depois um. Vais da 6.ª até à 4.ª e voltas.", dedo: "p", minimo: 24, ordem: grupos([6, 5, 4, 5], [4, 2, 1]) },
+    { id: "graves-contar", curto: "Sem guitarra", titulo: "Primeiro sem guitarra", texto: "Pousa a guitarra. Conta em voz alta, 1, 2, 3, 4, e bate com a mão na perna em cada número, antes de juntar o polegar à batida.", bpm: 50, contar: 16 },
+    { id: "graves-uma", curto: "Uma por batida", titulo: "Uma nota em cada batida", texto: "Só o Lá (5.ª corda), com o polegar, devagar. Pousa o polegar na corda antes de cada batida e faz um gesto curto.", dedo: "p", bpm: 50, pauta: "5 5 5 5 | 5 5 5 5 | 5 5 5 5 | 5 5 5 5" },
+    { id: "graves-no1", curto: "Mudar no 1", titulo: "Mudar de corda no 1", texto: "Quatro batidas em cada corda grave, devagar. A corda nova entra sempre no 1.", dedo: "p", bpm: 50, pauta: "6 6 6 6 | 5 5 5 5 | 4 4 4 4 | 5 5 5 5" },
+    { id: "graves-batida", curto: "Notas longas", titulo: "Notas longas nas cordas graves", texto: "Cada nota dura duas batidas. Tocas no 1 e no 3; no 2 e no 4 preparas o polegar na corda seguinte. A última dura quatro.", dedo: "p", bpm: 50, pauta: "6:2 6:2 | 5:2 5:2 | 4:2 4:2 | 5:2 5:2 | 6:2 5:2 | 4:2 5:2 | 6:2 5:2 | 6:4" },
+    { id: "graves-mistura", curto: "Misturadas", titulo: "As três graves misturadas", texto: "Digo-te o nome e tu encontras a corda grossa certa com o polegar. Só a mostro se te enganares.", dedo: "p", minimo: 12, ordem: [6, 4, 5, 6], proxima: sorteioGraves, semDica: true, extra: true },
   ];
   const AULA5 = [
     { id: "arpejo-pim", curto: "Sem batida", titulo: "Polegar, indicador e médio", texto: "6.ª corda com o polegar (p), depois Sol (i), Si (m), Sol (i). Sem pressa.", dedo: "pima", minimo: 16, ordem: [6, 3, 2, 3] },
@@ -220,7 +228,8 @@ const Aulas = (() => {
       const [a, b] = par.split("-").map(Number), A = nomeCorda(a, b), B = nomeCorda(b, a);
       const dedo = a >= 4 ? "p" : b >= 4 ? "pima" : undefined;
       const dist = b - a === 1 ? "logo acima" : b - a === 2 ? `duas acima, com o ${NOME[a + 1]} pelo meio` : `${b - a} cordas acima`;
-      return { nome: `trocar o ${A} com o ${B}`, dica: `O ${A} é a ${a}.ª corda e o ${B} é a ${b}.ª, ${dist}. Antes de tocares, põe o dedo na corda certa.`, series: [
+      const extraPolegar = dedo === "p" ? " Pousa primeiro o polegar na corda certa e faz um gesto curto, para fora, para não esbarrar na corda de baixo." : "";
+      return { nome: `trocar o ${A} com o ${B}`, dica: `O ${A} é a ${a}.ª corda e o ${B} é a ${b}.ª, ${dist}. Antes de tocares, põe o dedo na corda certa.${extraPolegar}`, series: [
         { id: "m-troca", curto: "Sem batida", titulo: `${A} e ${B}, sem pressa`, texto: "Quatro toques em cada corda, depois dois, depois um. Procura a corda com o dedo antes de tocares.", dedo, minimo: 20, ordem: grupos([a, b], [4, 2, 2, 1, 1, 1, 1]) },
         { id: "m-pares", curto: "Duas a duas", titulo: `${A} e ${B}, duas a duas`, texto: "Agora com a batida, devagar. Dois toques em cada corda.", dedo, bpm: 50, pauta: quatro(`${a} ${a} ${b} ${b}`) },
         { id: "m-vez", curto: "Uma de cada", titulo: `${A} e ${B}, uma de cada`, texto: "Mudas de corda em todas as batidas. É aqui que se costuma trocar.", dedo, bpm: 50, pauta: `${a} ${b} ${a} ${b} | ${a} ${b} ${a} ${b} | ${b} ${a} ${b} ${a} | ${b} ${a} ${b} ${a}` },
