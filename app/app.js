@@ -751,8 +751,11 @@ const ecras = {
       ${li("afinador", "Afinador", "Afina sempre antes de tocar. Cordas de nylon novas desafinam muito nos primeiros dias.")}
       ${Object.entries(AULAS).map(([id, a]) => li(id, a.nome, a.resumo, aulaFeita(id), dados.feito[id] ? `Vais na série ${dados.feito[id] + 1} de ${Aulas.precisas(a.series)}.` : "")).join("")}
     </ol></section>`;
-    vista.insertAdjacentHTML("beforeend", `<section class="pilha"><h2>Treinos à parte</h2><ol class="passos">${cartaoMedida()}<li><h3>Sala Si e Sol</h3>
-      <p>Ouves uma das duas e dizes qual foi. Só de ouvido, sem guitarra.</p><a class="bt leve" href="#aula-si-sol">Abrir a sala</a></li></ol></section>`);
+    vista.insertAdjacentHTML("beforeend", `<section class="pilha"><h2>Treinos à parte</h2><ol class="passos">${cartaoMedida()}
+      <li><h3>Sala do ×: parar uma corda</h3>
+        <p>Não percebes o × ou a corda continua a vibrar? Treina aqui passo a passo com barra de vibração ao vivo.</p><a class="bt leve" href="#aula-abafar">Abrir a sala</a></li>
+      <li><h3>Sala Si e Sol</h3>
+        <p>Ouves uma das duas e dizes qual foi. Só de ouvido, sem guitarra.</p><a class="bt leve" href="#aula-si-sol">Abrir a sala</a></li></ol></section>`);
   },
 
   /* ---------- Afinador ---------- */
@@ -965,6 +968,7 @@ const ecras = {
   aula7: () => aula("aula7"), aula8: () => aula("aula8"), aula9: () => aula("aula9"),
   "aula-medida": () => aMedida(),
   "aula-si-sol": () => salaSiSol(), // o nome começa por "aula" para o menu marcar o Percurso
+  "aula-abafar": () => salaAbafar(),
 
   /* ---------- Progresso ---------- */
   progresso() {
@@ -1079,7 +1083,8 @@ const AULAS = {
       <li><b>Menos força:</b> as cordas grossas já soam alto sozinhas. Quando carregas com força, o polegar escapa e esbarra na corda do lado.</li></ol></div>
       <div class="explica"><h3>O que é a marca × na pauta?</h3>
       <p>Quando mudas de uma corda grossa para outra, a anterior continua a vibrar. Encostas o polegar de leve <b>na própria corda que está a vibrar</b> (sem puxar!) antes de tocares a próxima:</p>
-      ${demoAbafar("grave")}</div></section>`,
+      ${demoAbafar("grave")}
+      <a class="bt leve" href="#aula-abafar">Treinar o × na Sala do × (com microfone)</a></div></section>`,
     videos: [],
     nota: "As três cordas grossas são a 4.ª (Ré), a 5.ª (Lá) e a 6.ª (Mi grave). Na pauta têm uma risca verde por cima e a letra p.",
     pergunta: "O polegar ficou à frente do indicador, sem bater nos outros dedos?",
@@ -1098,7 +1103,8 @@ const AULAS = {
       <li><b>Ritmo:</b> tal como nas aulas anteriores, se fugires à batida a app manda-te bater na perna antes de voltares ao compasso.</li></ol>
       <div class="explica"><h3>O que é a marca × na pauta? (opcional)</h3>
       <p>Dentro do compasso deixas tudo soar junto. Quando a corda grossa muda (<b>×</b>), podes encostar o polegar de leve <b>na corda grossa que ficou a vibrar</b> (sem puxar!) antes de tocares a nova. Se ainda estás a apanhar o arpejo, ignora o × por agora.</p>
-      ${demoAbafar("grave")}</div></section>`,
+      ${demoAbafar("grave")}
+      <a class="bt leve" href="#aula-abafar">Não percebi o × — abrir a Sala do ×</a></div></section>`,
     videos: [],
     nota: "Pousa o polegar no baixo antes da batida e deixa i e m perto do Sol e do Si.",
     pergunta: "A mão ficou quieta por cima das cordas, sem saltar?",
@@ -1124,7 +1130,8 @@ const AULAS = {
       ${desenhoDedo("fica", "sai")}
       <div class="explica"><h3>O que é a marca × numa melodia?</h3>
       <p>Numa melodia queres ouvir uma nota limpa de cada vez. Onde vês <b>×</b> (mudas depois de uma corda solta), encostas um dedo da mão direita de leve <b>na própria corda solta</b> (sem puxar!) para a calar:</p>
-      ${demoAbafar("dedo")}</div></section>`,
+      ${demoAbafar("dedo")}
+      <a class="bt leve" href="#aula-abafar">Treinar o × na Sala do ×</a></div></section>`,
     videos: ["primeiraNota"],
     nota: "É normal as pontas dos dedos ficarem doridas nos primeiros dias. Faz pouco de cada vez. Se te doer o pulso ou a mão, para.",
     pergunta: "O polegar esquerdo só encosta, ou está a apertar?",
@@ -1179,7 +1186,8 @@ const AULAS = {
       <li>Deixa as cordas soar umas por cima das outras.</li></ol>
       <div class="explica"><h3>O que é a marca × na pauta? (opcional)</h3>
       <p>Quando a corda grossa muda (<b>×</b>), podes encostar o polegar de leve <b>na corda grossa que ficou a vibrar</b> (sem puxar!) antes de tocares a nova:</p>
-      ${demoAbafar("grave")}</div></section>`,
+      ${demoAbafar("grave")}
+      <a class="bt leve" href="#aula-abafar">Treinar o × na Sala do ×</a></div></section>`,
     videos: [],
     nota: "Se sentires tensão nas costas da mão ou nos dedos, para e sacode a mão. O anelar solta-se em poucos dias de treino curto.",
     pergunta: "Conseguiste mexer o anelar sem puxar o médio atrás?",
@@ -1520,9 +1528,9 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
   const caixa = $("#exercicio");
   const largura = e => `style="flex-grow:${e.dur}"`;
   const legendaSom = (modo, temMarcas) => {
-    if (modo === "graves" && temMarcas) return `<p class="dica-som"><b>× Para a corda grossa anterior:</b> encosta-lhe o polegar de leve antes de tocar a nova (vê o desenho ao lado). <span>A app não consegue confirmar se paraste — guia-te pelo ouvido.</span></p>`;
-    if (modo === "arpejo") return `<p class="dica-som"><b>Deixa as cordas soar juntas</b> dentro do compasso.${temMarcas ? ` Onde vês <b>×</b>, a corda grossa mudou — se quiseres o som mais limpo, encosta o polegar de leve à que ficou a vibrar (opcional, vê o desenho ao lado).` : ""} <span>A app não avalia se abafaste — é com o teu ouvido.</span></p>`;
-    if (modo === "melodia" && temMarcas) return `<p class="dica-som"><b>Uma nota limpa de cada vez:</b> onde vês <b>×</b> (mudas depois de uma corda solta), encosta um dedo de leve à corda anterior para a calar (vê o desenho na Aula 6). <span>A app não consegue verificar se abafaste — usa o teu ouvido.</span></p>`;
+    if (modo === "graves" && temMarcas) return `<p class="dica-som"><b>× à entrada</b> = cala a corda anterior antes de tocar esta. <a href="#aula-abafar">Treinar na Sala do ×</a></p>`;
+    if (modo === "arpejo") return `<p class="dica-som"><b>Deixa soar juntas.</b>${temMarcas ? ` <b>× à entrada</b> = opcional, cala o baixo anterior antes do novo (<a href="#aula-abafar">Sala do ×</a>).` : ""}</p>`;
+    if (modo === "melodia" && temMarcas) return `<p class="dica-som"><b>× à entrada</b> = cala a corda solta anterior antes de tocar esta. <a href="#aula-abafar">Treinar na Sala do ×</a></p>`;
     return "";
   };
   const pautaHtml = s => {
@@ -1535,7 +1543,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     /* Cada batida tem o seu lugar no retângulo: na primeira toca-se, nas outras a corda fica a soar */
     const nota = e => {
       const p = pista(e);
-      return `<span ${largura(e)}${e.casa ? ` data-casa="${e.casa}"` : e.n >= 4 ? ` data-baixo="1"` : ""}${e.abafar ? ` data-abafar="1" title="Para a corda anterior"` : ""}><i class="batidas" style="grid-template-columns:repeat(${e.dur},minmax(0,1fr))">${Array.from({ length: e.dur }, (_, i) => `<i class="${i ? "soa" : ""}"><b>${i ? "soa" : tom(e).nome}</b>${!i && p ? `<em>${p}</em>` : ""}<u>${e.inicio % 4 + i + 1}</u></i>`).join("")}</i><small></small></span>`;
+      return `<span ${largura(e)}${e.casa ? ` data-casa="${e.casa}"` : e.n >= 4 ? ` data-baixo="1"` : ""}${e.abafar ? ` data-abafar="1" title="Antes desta nota: cala a anterior"` : ""}><i class="batidas" style="grid-template-columns:repeat(${e.dur},minmax(0,1fr))">${Array.from({ length: e.dur }, (_, i) => `<i class="${i ? "soa" : ""}"><b>${i ? "soa" : tom(e).nome}</b>${!i && p ? `<em>${p}</em>` : ""}<u>${e.inicio % 4 + i + 1}</u></i>`).join("")}</i><small></small></span>`;
     };
     return `${legendaSom(A.som, marcas.some(Boolean))}<div class="contagem" id="contagem" aria-hidden="true" ${dados.numeros ? "" : "hidden"}><b>1</b><b>2</b><b>3</b><b>4</b></div>
       <ol class="pauta${dados.numeros ? "" : " sem-numeros"}" id="pauta">${compassos.map(c => `<li>${c.map(nota).join("")}</li>`).join("")}</ol>`;

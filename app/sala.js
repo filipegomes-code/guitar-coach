@@ -103,3 +103,285 @@ function salaSiSol() {
 
   desenhar();
 }
+
+/* ---------- Sala do ×: aprender a parar (abafar) uma corda passo a passo ----------
+   Mede em tempo real a vibração da própria corda (Som.energia) para o iniciante VER e SENTIR
+   quando encostou bem o polegar e a corda parou de vibrar. */
+function salaAbafar() {
+  const PASSOS = [
+    {
+      id: "calar6", curto: "1. Tocar e calar (6.ª)",
+      titulo: "Tocar e calar a 6.ª corda",
+      texto: "Sem pressa e sem batida: tocas a 6.ª corda (Mi grave), deixas soar 1 segundo e depois encostas a polpa do polegar NA PRÓPRIA 6.ª até ela parar de vibrar.",
+      alvo: [6, 6, 6, 6], modo: "calar",
+    },
+    {
+      id: "calar54", curto: "2. Na 5.ª e na 4.ª",
+      titulo: "O mesmo na 5.ª (Lá) e na 4.ª (Ré)",
+      texto: "O truque é sempre igual: voltar à MESMA corda que acabaste de tocar e pousar lá a polpa do polegar até sentir o zumbido parar.",
+      alvo: [5, 5, 4, 4], modo: "calar",
+    },
+    {
+      id: "trocar", curto: "3. O × a sério",
+      titulo: "Calar uma corda e tocar a seguinte",
+      texto: "É exatamente o que o × pede nas aulas: 1) tocas a primeira corda, 2) pousas o polegar nela até calar, 3) só depois tocas a próxima.",
+      alvo: [[6, 5], [5, 4], [5, 6], [6, 5]], modo: "trocar",
+    },
+  ];
+  const feitas = dados.abafar ||= {};
+  let passoIdx = 0;
+
+  /* Desenho em 3 painéis: os 2 enganos mais comuns de quem tenta calar vs. a forma certa */
+  const desenhoErros = `<svg class="esquema" viewBox="0 0 420 210" role="img" aria-label="Três casos ao tentar parar a 6.ª corda: encostar na 5.ª deixa a 6.ª a vibrar; raspar ao de leve ou tirar depressa também deixa vibrar; pousar a polpa do polegar na própria 6.ª cala a corda logo.">
+    <rect x="4" y="4" width="412" height="202" rx="12" fill="#fff"/>
+    <g transform="translate(14 14)">
+      <rect width="392" height="54" rx="9" fill="#fdf2f3" stroke="#f0c8ce"/>
+      <text x="12" y="19" font-size="12.5" font-weight="700" fill="#c4243b">✕ Engano 1: encostar na corda de baixo (5.ª)</text>
+      <path d="M14 33Q70 28 126 33T238 33" fill="none" stroke="#c4243b" stroke-width="3.2"/>
+      <line x1="14" y1="45" x2="238" y2="45" stroke="#8b7a72" stroke-width="2.5"/>
+      <circle cx="150" cy="45" r="9" fill="#c4243b"/><text x="150" y="49" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">p</text>
+      <text x="250" y="37" font-size="12" fill="#2b0f1c">A 6.ª continua livre</text>
+      <text x="250" y="50" font-size="11.5" fill="#c4243b" font-weight="600">e vibra na mesma!</text>
+    </g>
+    <g transform="translate(14 78)">
+      <rect width="392" height="54" rx="9" fill="#fdf2f3" stroke="#f0c8ce"/>
+      <text x="12" y="19" font-size="12.5" font-weight="700" fill="#c4243b">✕ Engano 2: tocar ao de leve / tirar depressa</text>
+      <path d="M14 36Q70 32 126 36T238 36" fill="none" stroke="#c4243b" stroke-width="3.2"/>
+      <circle cx="150" cy="27" r="9" fill="none" stroke="#c4243b" stroke-width="2" stroke-dasharray="3 2"/><text x="150" y="31" text-anchor="middle" font-size="11" font-weight="700" fill="#c4243b">p</text>
+      <text x="250" y="37" font-size="12" fill="#2b0f1c">Só raspou na corda:</text>
+      <text x="250" y="50" font-size="11.5" fill="#c4243b" font-weight="600">zumbi e continua!</text>
+    </g>
+    <g transform="translate(14 142)">
+      <rect width="392" height="54" rx="9" fill="#eef7f5" stroke="#bfe0d8"/>
+      <text x="12" y="19" font-size="12.5" font-weight="700" fill="#0b6b5d">✓ Certo: polpa do polegar NA PRÓPRIA 6.ª</text>
+      <line x1="14" y1="38" x2="238" y2="38" stroke="#0b6b5d" stroke-width="3.2"/>
+      <circle cx="150" cy="38" r="10" fill="#0b6b5d"/><text x="150" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">p</text>
+      <text x="250" y="37" font-size="12" fill="#2b0f1c">Pousas e ficas 0,2 s:</text>
+      <text x="250" y="50" font-size="11.5" fill="#0b6b5d" font-weight="700">cala na hora!</text>
+    </g></svg>`;
+
+  /* Linha do tempo visual: sem texto comprido — vê-se num segundo quando entra o × */
+  const desenhoTempo = `<svg class="esquema" viewBox="0 0 420 112" role="img" aria-label="Linha do tempo do ×: primeiro tocas a 6.ª e deixas soar a batida toda; mesmo antes de entrar a 5.ª (onde está o ×), encostas o polegar na 6.ª para a calar; depois tocas a 5.ª limpa.">
+    <rect x="4" y="4" width="412" height="104" rx="12" fill="#fff"/>
+    <rect x="14" y="20" width="124" height="58" rx="10" fill="#f7eff1" stroke="#dccfd3"/>
+    <text x="76" y="41" text-anchor="middle" font-size="13" font-weight="700" fill="#2b0f1c">1. Tocas a 6.ª</text>
+    <text x="76" y="59" text-anchor="middle" font-size="12" fill="#6b4d59">deixas soar toda!</text>
+    <path d="M142 49H156M151 44L156 49L151 54" fill="none" stroke="#2b0f1c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="160" y="14" width="106" height="70" rx="10" fill="#2b0f1c"/>
+    <circle cx="177" cy="31" r="9" fill="#f2b23e"/><text x="177" y="35" text-anchor="middle" font-size="12" font-weight="700" fill="#2b0f1c">×</text>
+    <text x="220" y="35" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">Cala a 6.ª</text>
+    <text x="213" y="54" text-anchor="middle" font-size="11.5" fill="#fff3d6">encosta na 6.ª</text>
+    <text x="213" y="69" text-anchor="middle" font-size="11.5" fill="#fff3d6">antes da 5.ª</text>
+    <path d="M270 49H284M279 44L284 49L279 54" fill="none" stroke="#2b0f1c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="288" y="20" width="118" height="58" rx="10" fill="#eef7f5" stroke="#0b6b5d" stroke-width="2"/>
+    <text x="347" y="41" text-anchor="middle" font-size="13" font-weight="700" fill="#0b6b5d">2. Tocas a 5.ª</text>
+    <text x="347" y="59" text-anchor="middle" font-size="12" fill="#0b6b5d">entra limpa!</text>
+    <text x="210" y="100" text-anchor="middle" font-size="11.5" font-weight="600" fill="#6b4d59">O × fica à entrada da nota nova: significa "cala a que ficou atrás".</text>
+  </svg>`;
+
+  dizer("Sala do ×: parar uma corda", "O × à entrada de uma nota quer dizer: cala a corda anterior antes de tocar esta. Treina aqui com a barra de vibração ao vivo.");
+  vista.innerHTML = `<div class="duas"><section class="pilha" id="exercicio"></section>
+    <section class="pilha">
+      <h2>O que faz o × (num olhar)</h2>
+      ${desenhoTempo}
+      <div class="explica"><h3>Vê e ouve a diferença</h3>
+        ${demoAbafar("grave")}
+      </div>
+      <h2>Continua a vibrar? Vê porquê:</h2>
+      ${desenhoErros}
+      <ul class="pilha">
+        <li><b>Mesma corda:</b> tocaste a 6.ª → voltas à 6.ª (não à 5.ª).</li>
+        <li><b>Polpa do polegar:</b> encosta a parte mole até sentir parar; levanta para fora sem arrastar.</li>
+        <li><b>Na Aula 5 é opcional:</b> primeiro ganha o ritmo; só depois junta o × quando muda o baixo.</li>
+      </ul>
+    </section></div>`;
+  iniciarDemosAbafar();
+  const caixa = $("#exercicio");
+  const botao = t => { const b = $("#ligar"); if (b) { b.textContent = t; b.parentNode.classList.toggle("fixos", t === "Parar"); } };
+
+  const desenhar = () => {
+    const p = PASSOS[passoIdx];
+    caixa.innerHTML = `<h2>${p.titulo}${feitas[p.id] ? " ✓" : ""}</h2>
+      <ol class="series">${PASSOS.map((x, i) => `<li><button data-s="${i}" ${i === passoIdx ? "aria-current=true" : ""}>${x.curto}${feitas[x.id] ? " ✓" : ""}</button></li>`).join("")}</ol>
+      <p>${p.texto}</p>
+      <div class="vibra-box">
+        <div class="vibra-topo"><b id="vibraNome">Vibração da corda</b><span id="vibraEstado">Carrega em Começar</span></div>
+        <div class="vibra-barra"><i id="vibraNivel"></i></div>
+      </div>
+      <div class="contas" id="contas"></div>
+      <p id="ouvi" class="nota"></p>
+      <div class="linha"><button class="bt" id="ligar">Começar</button><a class="bt leve" href="#percurso">Voltar ao percurso</a></div>
+      ${barraMicro}
+      <p class="nota">A barra acima mede só a corda que acabaste de tocar. Vais vê-la cheia enquanto ela vibra — e a cair a zero no instante em que encostas bem o polegar.</p>`;
+    caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { pararEscuta(); passoIdx = +b.dataset.s; desenhar(); pronto(); });
+    $("#ligar").onclick = comecar;
+    mostrarContas([]);
+  };
+  const mostrarContas = r => {
+    const n = PASSOS[passoIdx].alvo.length;
+    if ($("#contas")) $("#contas").innerHTML = Array.from({ length: n }, (_, i) => `<i class="${r[i] ? "on" : ""}"></i>`).join("");
+  };
+  const meter = (pct, estado, cor = "") => {
+    const b = $("#vibraNivel"), e = $("#vibraEstado");
+    if (b) { b.style.width = Math.max(0, Math.min(100, pct)) + "%"; b.className = cor; }
+    if (e) e.textContent = estado;
+  };
+  const pronto = () => {
+    botao("Começar"); marcar(0); meter(0, "Pronto para começar");
+    dizer(PASSOS[passoIdx].titulo, "Carrega em Começar quando tiveres a guitarra ao colo.");
+    if (!demoRaf) iniciarDemosAbafar();
+  };
+
+  async function comecar() {
+    if (escuta || banda) return pararEscuta();
+    const p = PASSOS[passoIdx], r = [];
+    let idx = 0, fase = "tocar"; // "tocar" | "soar" | "calar" | "proxima" | "pausa"
+    let cordaA = null, cordaB = null, tFase = 0, refE = 0, calouDesde = 0, bloco = 0;
+    const buf = new Float32Array(4096);
+
+    const prepararPasso = () => {
+      const item = p.alvo[idx];
+      cordaA = corda(Array.isArray(item) ? item[0] : item);
+      cordaB = Array.isArray(item) ? corda(item[1]) : null;
+      fase = "tocar"; tFase = performance.now(); refE = 0; calouDesde = 0;
+      const vn = $("#vibraNome"); if (vn) vn.textContent = `Vibração da ${cordaA.n}.ª corda (${cordaA.nome})`;
+      marcar(cordaA, "alvo");
+      meter(0, "À espera do toque...");
+      if (cordaB) dizer(`Passo 1 de 3: toca ${rotulo(cordaA)}`, `Depois vais calar a ${cordaA.n}.ª e só a seguir tocar a ${cordaB.n}.ª (${cordaB.nome}).`);
+      else dizer(`Toca ${rotulo(cordaA)}`, "Dá um toque normal com o polegar e deixa-a vibrar.");
+    };
+
+    const concluirRep = msg => {
+      fase = "pausa";
+      r.push(true); mostrarContas(r);
+      sinal("certo", "Calou!", 1300);
+      meter(0, "Calada!", "calou");
+      $("#ouvi").textContent = msg;
+      idx++;
+      setTimeout(() => {
+        if (!escuta) return;
+        if (idx >= p.alvo.length) {
+          feitas[p.id] = true; guardar();
+          const prox = PASSOS[passoIdx + 1];
+          pararEscuta(); desenhar();
+          if (prox) {
+            dizer("Passo feito!", `${msg} Queres seguir para "${prox.curto}"? <button class="bt" id="proxAbafar">Seguir para ${prox.curto}</button>`);
+            $("#proxAbafar").onclick = () => { passoIdx++; desenhar(); comecar(); };
+          } else {
+            dizer("Já dominas o ×!", `Sentiste a corda parar e a seguinte entrou limpa. Podes voltar às aulas! <a class="bt" href="#aula5">Ir para a Aula 5</a>`);
+          }
+          sinal("certo", "Feito");
+          return;
+        }
+        prepararPasso();
+      }, 1500);
+    };
+
+    botao("A ligar");
+    const ligou = await ouvir(sr => {
+      const det = new Som.DetetorDeNotas(sr, o => {
+        if (!escuta || fase === "pausa") return;
+        const perto = CORDAS.reduce((a, b) => Math.abs(Som.cents(o.freq, b.freq)) < Math.abs(Som.cents(o.freq, a.freq)) ? b : a);
+        const ouvida = Math.abs(Som.cents(o.freq, perto.freq)) < 75 ? perto : null;
+        if (!ouvida) return;
+        vibrar(ouvida.n);
+
+        if (fase === "tocar") {
+          if (ouvida !== cordaA) {
+            sinal("duvida", `Era ${cordaA.n}.ª`, 1500);
+            $("#ouvi").textContent = `Ouvi ${rotulo(ouvida)}. Toca a ${cordaA.n}.ª (${cordaA.nome}) para começares.`;
+            return;
+          }
+          fase = "soar"; tFase = performance.now(); refE = 0;
+          sinal("certo", "A vibrar", 700);
+          $("#ouvi").textContent = `Boa, a ${cordaA.n}.ª está a soar. Espera um instante...`;
+          return;
+        }
+        if (fase === "calar") {
+          // Voltou a puxar a corda A em vez de só encostar, ou saltou já para a corda B sem calar a A!
+          if (ouvida === cordaA && performance.now() - tFase > 180) {
+            sinal("errado", "Puxaste!", 1600);
+            $("#ouvi").textContent = `Puxaste a ${cordaA.n}.ª sem querer! Pousa a polpa do polegar em cima dela e levanta-o para fora, sem arrastar.`;
+            fase = "soar"; tFase = performance.now(); refE = 0;
+            return;
+          }
+          if (cordaB && ouvida === cordaB && refE > 0) {
+            const eA = Som.energia(buf, sr, cordaA.freq);
+            if (eA > refE * 0.22) {
+              sinal("errado", "Ainda vibrava!", 2200);
+              $("#ouvi").textContent = `Tocaste a ${cordaB.n}.ª mas a ${cordaA.n}.ª ainda estava a vibrar por baixo! Primeiro pousa o polegar na ${cordaA.n}.ª até a barra cair a zero.`;
+              prepararPasso();
+              return;
+            }
+            concluirRep(`Perfeito! Calaste a ${cordaA.n}.ª e a ${cordaB.n}.ª entrou completamente limpa.`);
+            return;
+          }
+        }
+        if (fase === "proxima") {
+          if (ouvida === cordaB) {
+            concluirRep(`Perfeito! A ${cordaA.n}.ª calou-se e a ${cordaB.n}.ª entrou limpa.`);
+          } else {
+            sinal("duvida", `Agora ${cordaB.n}.ª`, 1400);
+            $("#ouvi").textContent = `Ouvi ${rotulo(ouvida)}. Agora toca a ${cordaB.n}.ª (${cordaB.nome}) limpa!`;
+          }
+        }
+      });
+
+      return x => {
+        buf.copyWithin(0, x.length);
+        buf.set(x, buf.length - x.length);
+        det.receber(x);
+        if (++bloco % 2 !== 0 || !cordaA || fase === "pausa") return;
+        const agora = performance.now(), e = Som.energia(buf, sr, cordaA.freq);
+
+        if (fase === "soar") {
+          refE = Math.max(refE, e);
+          meter(Math.min(100, (e / (refE || 0.002)) * 100), "A vibrar...", "vibra");
+          if (agora - tFase >= 650) {
+            // Usa o nível estável neste instante como 100%, para a barra cair claramente quando o dedo encosta
+            refE = Math.max(e, refE * 0.45, 0.002);
+            fase = "calar"; tFase = agora; calouDesde = 0;
+            marcar(cordaA, "prepara");
+            sinal("espera", "encosta!", 0, "×");
+            dizer(cordaB ? `Passo 2 de 3: CALA a ${cordaA.n}.ª agora!` : `Agora CALA a ${cordaA.n}.ª!`,
+              `Pousa a polpa do polegar em cima da PRÓPRIA ${cordaA.n}.ª corda (sem puxar!) e fica lá até sentir parar.`);
+            $("#ouvi").textContent = `Encosta a polpa do polegar na ${cordaA.n}.ª e vê a barra cair a zero.`;
+          }
+          return;
+        }
+
+        if (fase === "calar") {
+          const pct = Math.min(100, (e / (refE || 0.002)) * 100);
+          meter(pct, pct < 18 ? "A calar..." : "Ainda a vibrar...", pct < 18 ? "calou" : "vibra");
+          if (pct < 18) {
+            if (!calouDesde) calouDesde = agora;
+            if (agora - calouDesde >= 180) {
+              if (!cordaB) {
+                concluirRep(`Calou-se na hora! Sentiste a ${cordaA.n}.ª parar de tremer debaixo do polegar?`);
+              } else {
+                fase = "proxima"; tFase = agora;
+                marcar(cordaB, "alvo");
+                sinal("toca", "", 1000, `${cordaB.n}.ª!`);
+                meter(0, `${cordaA.n}.ª calada! Toca a ${cordaB.n}.ª`, "calou");
+                dizer(`Passo 3 de 3: agora toca ${rotulo(cordaB)}!`, `A ${cordaA.n}.ª já calou — a ${cordaB.n}.ª vai sair limpa.`);
+                $("#ouvi").textContent = `Boa! A ${cordaA.n}.ª calou-se. Agora toca a ${cordaB.n}.ª (${cordaB.nome})!`;
+              }
+            }
+          } else {
+            calouDesde = 0;
+            if (agora - tFase > 3000) {
+              sinal("duvida", "Ainda vibra", 2000);
+              $("#ouvi").textContent = `A ${cordaA.n}.ª continuou a vibrar! Confirma que encostaste NA PRÓPRIA ${cordaA.n}.ª (e não na de baixo), com a parte mole do polegar, sem medo de pousar bem.`;
+              tFase = agora; // dá mais tempo sem interromper
+            }
+          }
+        }
+      };
+    }, () => { marcar(0); pronto(); });
+    if (!ligou || !escuta) return;
+    botao("Parar");
+    prepararPasso();
+  }
+
+  desenhar();
+}
