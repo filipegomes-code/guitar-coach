@@ -316,7 +316,7 @@ const ondeCravelha = n => `${n > 3 ? "em cima" : "em baixo"}, ${n === 6 || n ===
 
 /* ---------- Desenhos explicativos das aulas ---------- */
 /* Mão direita nos bordões: polegar à frente (lado do braço) a empurrar para baixo; i, m, a pousados nas finas */
-const desenhoPolegar = `<svg class="esquema" viewBox="0 0 420 190" role="img" aria-label="As seis cordas: o polegar (p) fica à esquerda, ligeiramente à frente dos outros dedos, e empurra para baixo nas três cordas grossas (6.ª, 5.ª e 4.ª). Indicador (i), médio (m) e anelar (a) pousam de leve nas cordas 3.ª, 2.ª e 1.ª.">
+const desenhoPolegar = `<svg class="esquema" viewBox="0 0 420 190" role="img" aria-label="As seis cordas: o polegar (p) fica à esquerda, ligeiramente à frente dos outros dedos, e faz um gesto curto para baixo e para fora nas três cordas grossas (6.ª, 5.ª e 4.ª), sem esbarrar na corda de baixo. Indicador (i), médio (m) e anelar (a) pousam de leve nas cordas 3.ª, 2.ª e 1.ª.">
   <rect x="6" y="6" width="408" height="178" rx="12" fill="#f7eff1"/>
   <text x="20" y="26" font-size="13" font-weight="600" fill="#6b4d59">← para o braço</text>
   <text x="400" y="26" text-anchor="end" font-size="13" font-weight="600" fill="#6b4d59">para a ponte →</text>
@@ -325,18 +325,18 @@ const desenhoPolegar = `<svg class="esquema" viewBox="0 0 420 190" role="img" ar
     return `<line x1="86" y1="${y}" x2="400" y2="${y}" stroke="${n >= 4 ? "#6b4d59" : "#b8a8ae"}" stroke-width="${n >= 4 ? 3.5 : 2}"/>
       <text x="76" y="${y + 5}" text-anchor="end" font-size="13" font-weight="700" fill="#2b0f1c">${n}.ª ${corda(n).nome}</text>`;
   }).join("")}
-  <rect x="94" y="34" width="160" height="72" rx="10" fill="#0b6b5d" fill-opacity=".12" stroke="#0b6b5d" stroke-dasharray="4 4"/>
-  <circle cx="130" cy="54" r="16" fill="#0b6b5d"/><text x="130" y="60" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">p</text>
-  <path d="M130 74V98M123 91L130 99L137 91" fill="none" stroke="#0b6b5d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="152" y="51" width="94" height="40" rx="8" fill="#f7eff1" fill-opacity=".95"/>
-  <text x="199" y="67" text-anchor="middle" font-size="13" font-weight="700" fill="#0b6b5d">empurra</text>
-  <text x="199" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#0b6b5d">para baixo</text>
-  <circle cx="268" cy="115" r="14" fill="#2b0f1c"/><text x="268" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">i</text>
-  <circle cx="298" cy="138" r="14" fill="#2b0f1c"/><text x="298" y="143" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">m</text>
-  <circle cx="328" cy="161" r="14" fill="#2b0f1c"/><text x="328" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">a</text>
-  <rect x="320" y="110" width="84" height="36" rx="8" fill="#f7eff1" fill-opacity=".95"/>
-  <text x="362" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#6b4d59">pousam</text>
-  <text x="362" y="140" text-anchor="middle" font-size="12" font-weight="600" fill="#6b4d59">sem puxar</text></svg>`;
+  <rect x="94" y="34" width="172" height="72" rx="10" fill="#0b6b5d" fill-opacity=".12" stroke="#0b6b5d" stroke-dasharray="4 4"/>
+  <circle cx="128" cy="54" r="16" fill="#0b6b5d"/><text x="128" y="60" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">p</text>
+  <path d="M128 72Q128 89 114 89M120 84L113 89L120 94" fill="none" stroke="#0b6b5d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="148" y="51" width="110" height="40" rx="8" fill="#f7eff1" fill-opacity=".95"/>
+  <text x="203" y="67" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0b6b5d">gesto curto,</text>
+  <text x="203" y="83" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0b6b5d">sem esbarrar</text>
+  <circle cx="276" cy="115" r="14" fill="#2b0f1c"/><text x="276" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">i</text>
+  <circle cx="304" cy="138" r="14" fill="#2b0f1c"/><text x="304" y="143" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">m</text>
+  <circle cx="332" cy="161" r="14" fill="#2b0f1c"/><text x="332" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">a</text>
+  <rect x="322" y="110" width="82" height="36" rx="8" fill="#f7eff1" fill-opacity=".95"/>
+  <text x="363" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#6b4d59">pousam</text>
+  <text x="363" y="140" text-anchor="middle" font-size="12" font-weight="600" fill="#6b4d59">sem puxar</text></svg>`;
 
 /* Onde carregar dentro de uma casa: encostado ao ferro do lado do corpo, nunca em cima dele nem longe */
 const desenhoCasa = `<svg class="esquema" viewBox="0 0 420 156" role="img" aria-label="Uma casa do braço vista de frente: longe do ferro zumbe, encostado ao ferro do lado do corpo soa limpo, e em cima do ferro abafa.">
@@ -714,11 +714,17 @@ const AULAS = {
       ${desenhoPolegar}
       <ol class="pilha">
       <li><b>Mão esquerda:</b> ainda não entra, fica solta.</li>
-      <li><b>Pousa os outros dedos:</b> encosta de leve o indicador (i), o médio (m) e o anelar (a) nas cordas 3, 2 e 1, sem puxar. Ajudam a mão a não abanar.</li>
+      <li><b>Pousa os outros dedos:</b> encosta de leve o indicador (i), o médio (m) e o anelar (a) nas cordas 3, 2 e 1, sem puxar. Eles seguram a mão quieta para não tremer.</li>
       <li><b>Polegar à frente:</b> o polegar (p) fica um pouco mais para o lado do braço do que o indicador, para não baterem um no outro.</li>
-      <li><b>Movimento:</b> empurra a corda para baixo com a lateral da ponta do polegar, mantendo-o esticado e sem força a mais.</li>
       <li><b>Com a batida:</b> antes de tocares a tempo, bates primeiro na perna sem guitarra. Se fugires à batida enquanto tocas, a app manda-te largar as cordas e bater na perna antes de tentares outra vez.</li>
-      <li>Se ainda não sabes os nomes destas três cordas (4.ª Ré, 5.ª Lá, 6.ª Mi grave), podes fazer a parte 2 do teste na <a href="#aula0">Aula 0</a>, ou aprender já aqui a tocar.</li></ol></section>`,
+      <li>Se ainda não sabes os nomes destas três cordas (4.ª Ré, 5.ª Lá, 6.ª Mi grave), podes fazer a parte 2 do teste na <a href="#aula0">Aula 0</a>, ou aprender já aqui a tocar.</li></ol>
+      <div class="explica"><h3>O polegar está a bater noutras cordas?</h3>
+      <p>É o engano mais normal de todos no início — sobretudo quando entra a batida. Corrige com quatro coisas simples:</p>
+      <ol class="pilha">
+      <li><b>Pousa antes de tocar:</b> encosta primeiro a ponta do polegar na corda certa <i>antes</i> da batida, em vez de vires do ar tentar acertar-lhe.</li>
+      <li><b>Gesto curto, para fora:</b> empurra a corda ligeiramente para fora (não para dentro da caixa), num círculo pequeno, para passar por cima da corda de baixo sem lhe tocar.</li>
+      <li><b>Mexe só o polegar:</b> o movimento nasce na base do polegar, junto à palma. Deixa o pulso e a mão quietos (com i, m, a pousados nas finas).</li>
+      <li><b>Menos força:</b> as cordas grossas já soam alto sozinhas. Quando carregas com força, o polegar escapa e esbarra na corda do lado.</li></ol></div></section>`,
     videos: [],
     nota: "As três cordas grossas são a 4.ª (Ré), a 5.ª (Lá) e a 6.ª (Mi grave). Na pauta têm uma risca verde por cima e a letra p.",
     pergunta: "O polegar ficou à frente do indicador, sem bater nos outros dedos?",
@@ -874,9 +880,17 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
     const e = ev[i], antes = ev[i - 1];
     return !!antes?.casa && antes.n !== e.n && q.midi !== e.midi && q.midi === corda(antes.n).midi && Math.abs(q.t - dados.atraso - e.t) < tempo * 0.45;
   };
+  /* Com o polegar nos graves, tocar na corda certa e esbarrar logo a seguir na corda de baixo (em < 0.28s) */
+  const esbarrou = (q, i) => {
+    if (s.dedo !== "p") return false;
+    const e = ev[i];
+    if (!e || e.n <= 1 || q.midi !== corda(e.n - 1).midi) return false;
+    return toques.some(x => x.midi === e.midi && Math.abs(x.t - dados.atraso - e.t) < tempo * 0.45 && q.t > x.t && q.t - x.t < 0.28);
+  };
+  const ruidoToque = q => ev.some((_, i) => aLevantar(q, i) || esbarrou(q, i));
   const pintar = (ate, final) => {
     const tocadas = ev.slice(primeira), passados = tocadas.filter(e => e.t + tempo * 0.5 + dados.atraso < ate);
-    const r = Aulas.avaliar(final ? tocadas : passados, toques.filter(q => !ev.some((_, i) => aLevantar(q, i))), tempo, dados.atraso, notasQueSei);
+    const r = Aulas.avaliar(final ? tocadas : passados, toques.filter(q => !ruidoToque(q)), tempo, dados.atraso, notasQueSei);
     const cedoParaDizer = !final && toques.length < 4; // ainda não sei o atraso deste aparelho
     r.estados.forEach((x, i) => {
       const c = caixas[primeira + i];
@@ -962,7 +976,11 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       if (agora < e.t + dados.atraso + perto + 0.2) return false; // o detetor só diz a nota uma décima depois do toque
       // um toque a meio caminho, na corda da nota do lado, é essa nota fora de tempo e não uma corda errada nesta
       const daVizinha = q => { const d = q.t - dados.atraso - e.t; return q.midi !== e.midi && Math.abs(d) > tempo * 0.3 && ev[porVer + Math.sign(d)]?.midi === q.midi; };
-      const naHora = toques.filter(q => Math.abs(q.t - dados.atraso - e.t) < perto && !daVizinha(q) && !aLevantar(q, porVer));
+      const naHora = toques.filter(q => Math.abs(q.t - dados.atraso - e.t) < perto && !daVizinha(q) && !aLevantar(q, porVer) && !esbarrou(q, porVer));
+      if (s.dedo === "p" && toques.some(q => esbarrou(q, porVer))) {
+        const o = $("#ouvi");
+        if (o) o.textContent = "A nota certa saiu, mas o polegar esbarrou na corda de baixo. Pousa-o antes da batida e faz um gesto mais curto, para fora.";
+      }
       const c = e.som;
       const tapada = !naHora.length && Voz.falava(e.t + dados.atraso, 0); // a voz da app atrasou-se e falou por cima: a falha é minha
       if (naHora.length || tapada) porOuvir.delete(porVer); else porOuvir.add(porVer);
@@ -970,7 +988,8 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
         pintar(agora);
         if (Aulas.aCorrer(ev.slice(primeira), toques, dados.atraso)) return correu(compasso(e));
         const outra = sei.find(x => x.midi === naHora[0].midi);
-        repetir(compasso(e), `Saiu ${rotulo(outra)} e era ${rotulo(c)}.`, "errado", `Saiu ${outra.nome}`, Aulas.engano(c, outra));
+        const dicaPolegar = s.dedo === "p" && outra.n === c.n - 1 ? ` Pousa primeiro o polegar na ${c.n}.ª e faz um gesto curto, sem esbarrar.` : "";
+        repetir(compasso(e), `Saiu ${rotulo(outra)} e era ${rotulo(c)}.${dicaPolegar}`, "errado", `Saiu ${outra.nome}`, Aulas.engano(c, outra));
         return true;
       }
       if (ev[porVer + 1] && compasso(ev[porVer + 1]) === compasso(e)) continue;
@@ -979,7 +998,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       const r = pintar(agora);
       if (Aulas.aCorrer(ev.slice(primeira), toques, dados.atraso)) return correu(compasso(e));
       const notas = ev.filter(x => compasso(x) === compasso(e));
-      const doCompasso = toques.map(q => q.t - dados.atraso).filter(t => t > notas[0].t - tempo / 2 && t < e.t + tempo * 0.7);
+      const doCompasso = toques.filter(q => !ruidoToque(q)).map(q => q.t - dados.atraso).filter(t => t > notas[0].t - tempo / 2 && t < e.t + tempo * 0.7);
       calados = doCompasso.length ? 0 : calados + 1;
       if (calados >= SEM_SOM) { fim({ calado: true, desde: compasso(e) - SEM_SOM + 1 }); return true; }
       const aTempo = notas.filter(x => doCompasso.some(t => Math.abs(t - x.t) < perto)).length;
@@ -1376,7 +1395,9 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
         const nome = rotulo(ouvida);
         sinal("errado", `Saiu ${ouvida.nome}`, 4000);
         reg.erros[nome] = (reg.erros[nome] || 0) + 1; falhou(); dados.enganos = Aulas.anotar(dados.enganos, Aulas.engano(alvo, ouvida));
-        $("#ouvi").textContent = `Saiu ${nome}. ${ouvida.n !== alvo.n ? `A que pedi está ${ouvida.n < alvo.n ? "mais acima" : "mais abaixo"}.`
+        $("#ouvi").textContent = s.dedo === "p" && ouvida.n === alvo.n - 1
+          ? `Saiu ${nome} — o polegar esbarrou na corda de baixo. Pousa primeiro o polegar na ${alvo.n}.ª e faz um gesto curto, sem mexer a mão toda.`
+          : `Saiu ${nome}. ${ouvida.n !== alvo.n ? `A que pedi está ${ouvida.n < alvo.n ? "mais acima" : "mais abaixo"}.`
           : !alvo.casa ? "Tira o dedo da corda." : !ouvida.casa ? "A corda não ficou carregada: põe a ponta do dedo encostada ao ferro." : `O ${alvo.nome} é na casa ${alvo.casa}.`}`;
       }
       guardar(); mostrar(r);
