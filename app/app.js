@@ -203,7 +203,7 @@ function fecharVideos() {
 let escuta = null; // {aoParar}
 let pedido = 0;
 async function ouvir(aoReceber, aoParar) {
-  pararEscuta(true); fecharVideos();
+  pararEscuta(true); fecharVideos(); pararDemosAbafar();
   const meu = ++pedido, caixa = $("#erroMicro");
   caixa.innerHTML = "";
   try {
@@ -357,50 +357,219 @@ const desenhoCasa = `<svg class="esquema" viewBox="0 0 420 156" role="img" aria-
   <text x="352" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#c4243b">no ferro</text>
   <text x="352" y="138" text-anchor="middle" font-size="12" fill="#6b4d59">abafa</text></svg>`;
 
-/* Como parar (abafar) uma corda grossa que ficou a vibrar com o polegar */
-const desenhoAbafarGrave = `<svg class="esquema" viewBox="0 0 420 176" role="img" aria-label="Dois passos para parar uma corda grossa: primeiro a 6.ª corda continua a vibrar enquanto vais para a 5.ª; depois encostas o polegar de leve na 6.ª e o som pára logo, deixando a 5.ª soar limpa.">
-  <rect x="4" y="6" width="200" height="164" rx="12" fill="#fff"/>
-  <text x="104" y="27" text-anchor="middle" font-size="12.5" font-weight="700" fill="#c4243b">1. A 6.ª continua a vibrar</text>
-  <text x="50" y="69" text-anchor="end" font-size="12" font-weight="700" fill="#2b0f1c">6.ª Mi</text>
-  <path d="M56 64q8-7 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0" fill="none" stroke="#c4243b" stroke-width="3.5" stroke-linecap="round"/>
-  <text x="50" y="109" text-anchor="end" font-size="12" font-weight="700" fill="#2b0f1c">5.ª Lá</text>
-  <line x1="56" y1="104" x2="192" y2="104" stroke="#6b4d59" stroke-width="3"/>
-  <text x="104" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#2b0f1c">Os dois graves misturam-se</text>
-  <text x="104" y="155" text-anchor="middle" font-size="11.5" fill="#6b4d59">(fica um som mais sujo)</text>
-  <rect x="216" y="6" width="200" height="164" rx="12" fill="#fff"/>
-  <text x="316" y="27" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0b6b5d">2. Encostas o polegar (p)</text>
-  <text x="262" y="69" text-anchor="end" font-size="12" font-weight="700" fill="#6b4d59">6.ª Mi</text>
-  <line x1="268" y1="64" x2="404" y2="64" stroke="#b8a8ae" stroke-width="3"/>
-  <circle cx="308" cy="64" r="14" fill="#0b6b5d"/><text x="308" y="69" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">p</text>
-  <rect x="330" y="52" width="66" height="22" rx="6" fill="#f7eff1"/>
-  <text x="363" y="67" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0b6b5d">cala-se!</text>
-  <path d="M308 80v15M302 90l6 6 6-6" fill="none" stroke="#0b6b5d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="262" y="109" text-anchor="end" font-size="12" font-weight="700" fill="#0b6b5d">5.ª Lá</text>
-  <line x1="268" y1="104" x2="404" y2="104" stroke="#0b6b5d" stroke-width="3.5"/>
-  <text x="316" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#2b0f1c">Basta encostar de leve:</text>
-  <text x="316" y="155" text-anchor="middle" font-size="11.5" fill="#0b6b5d">a 6.ª para e a 5.ª soa limpa</text></svg>`;
+/* ---------- Demonstração animada: como parar (abafar) uma corda ----------
+   Mostra as cordas a vibrar a sério, o dedo a encostar sem puxar (a corda cala-se logo), e a corda seguinte a soar limpa.
+   Os botões deixam ouvir a diferença real entre abafar e deixar sujo. */
+const DEMOS_ABAFAR = {
+  grave: {
+    a: { rotulo: "6.ª Mi", y: 48, grossura: 4.5, nota: 6 },
+    b: { rotulo: "5.ª Lá", y: 104, grossura: 3.8, nota: 5 },
+    dedoA: "p", dedoB: "p", mesmoDedo: true,
+    passos: ["1. Tocas a 6.ª", "2. Encostas na 6.ª", "3. Tocas a 5.ª"],
+    textos: [
+      "1. O polegar (p) toca a 6.ª corda (Mi grave) e ela fica a vibrar.",
+      "2. Voltas a encostar o polegar de leve na própria 6.ª — SEM puxar! A corda cala-se na hora.",
+      "3. Só agora desces o polegar para a 5.ª (Lá), que soa limpa e sozinha.",
+    ],
+    sujo: "Sem abafar: tocas a 5.ª enquanto a 6.ª ainda vibra — os dois graves misturam-se!",
+    aria: "Animação de como parar a 6.ª corda com o polegar antes de tocar a 5.ª.",
+  },
+  dedo: {
+    a: { rotulo: "2.ª Si", y: 104, grossura: 2.8, nota: 2 },
+    b: { rotulo: "3.ª Lá", y: 48, grossura: 3.2, nota: "3-2" },
+    dedoA: "m", dedoB: "i", mesmoDedo: false,
+    passos: ["1. Tocas o Si", "2. Encostas no Si", "3. Tocas o Lá"],
+    textos: [
+      "1. O dedo médio direito (m) toca a 2.ª corda (Si solto) e ela fica a vibrar.",
+      "2. Encostas o dedo direito de leve na própria 2.ª — SEM puxar! O Si cala-se logo.",
+      "3. O indicador (i) toca a 3.ª (Lá), que soa limpa sem o Si por cima.",
+    ],
+    sujo: "Sem abafar: o Si solto continua a vibrar em cima do Lá — a melodia fica suja!",
+    aria: "Animação de como parar a 2.ª corda com um dedo da mão direita antes de tocar a 3.ª.",
+  },
+};
+function demoAbafar(tipo) {
+  const d = DEMOS_ABAFAR[tipo], cima = d.a.y < d.b.y ? d.a : d.b, baixo = d.a.y < d.b.y ? d.b : d.a;
+  return `<div class="demo-abafar" data-demo-abafar="${tipo}">
+    <div class="demo-passos">${d.passos.map((p, i) => `<span data-p="${i}">${p}</span>`).join("")}</div>
+    <p class="demo-legenda">${d.textos[1]}</p>
+    <svg viewBox="0 0 420 148" role="img" aria-label="${d.aria}">
+      <rect x="2" y="2" width="416" height="144" rx="12" fill="#fff"/>
+      <text class="lbl-a" x="68" y="${d.a.y + 5}" text-anchor="end" font-size="13" font-weight="700" fill="#2b0f1c">${d.a.rotulo}</text>
+      <text class="lbl-b" x="68" y="${d.b.y + 5}" text-anchor="end" font-size="13" font-weight="700" fill="#2b0f1c">${d.b.rotulo}</text>
+      <path class="fio-a" d="M78 ${d.a.y}Q240 ${d.a.y} 402 ${d.a.y}" fill="none" stroke="#6b4d59" stroke-width="${d.a.grossura}" stroke-linecap="round"/>
+      <path class="fio-b" d="M78 ${d.b.y}Q240 ${d.b.y} 402 ${d.b.y}" fill="none" stroke="#6b4d59" stroke-width="${d.b.grossura}" stroke-linecap="round"/>
+      <g class="ondas-a" opacity="0" fill="none" stroke="#c4243b" stroke-width="2" stroke-linecap="round">
+        <path d="M352 ${d.a.y - 16}Q362 ${d.a.y - 22} 372 ${d.a.y - 16}"/><path d="M352 ${d.a.y + 16}Q362 ${d.a.y + 22} 372 ${d.a.y + 16}"/>
+      </g>
+      <g class="ondas-b" opacity="0" fill="none" stroke="#0b6b5d" stroke-width="2" stroke-linecap="round">
+        <path d="M352 ${d.b.y - 16}Q362 ${d.b.y - 22} 372 ${d.b.y - 16}"/><path d="M352 ${d.b.y + 16}Q362 ${d.b.y + 22} 372 ${d.b.y + 16}"/>
+      </g>
+      <circle class="toque-anel" cx="204" cy="${d.a.y}" r="18" fill="none" stroke="#0b6b5d" stroke-width="3" opacity="0"/>
+      <g class="selo-cala" opacity="0">
+        <rect x="234" y="${d.a.y - 13}" width="118" height="26" rx="13" fill="#0b6b5d"/>
+        <text x="293" y="${d.a.y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">encostou: calou!</text>
+      </g>
+      <g class="selo-sujo" opacity="0">
+        <rect x="184" y="${Math.round((cima.y + baixo.y) / 2) - 13}" width="150" height="26" rx="13" fill="#c4243b"/>
+        <text x="259" y="${Math.round((cima.y + baixo.y) / 2) + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">as duas ao mesmo tempo!</text>
+      </g>
+      ${d.mesmoDedo ? "" : `<g class="dedo-b" transform="translate(154 ${d.b.y - 16})" opacity="0.45"><circle r="15" fill="#2b0f1c"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${d.dedoB}</text></g>`}
+      <g class="dedo-a" transform="translate(204 ${d.a.y})"><circle r="16" fill="#0b6b5d" stroke="#fff" stroke-width="2.5"/><text y="5" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${d.dedoA}</text></g>
+    </svg>
+    <div class="linha">
+      <button type="button" class="bt" data-demo-play="limpo">Ver e ouvir (a abafar)</button>
+      <button type="button" class="bt leve" data-demo-play="sujo">Ouvir sem abafar</button>
+    </div>
+  </div>`;
+}
 
-/* Como parar (abafar) uma corda solta que ficou a vibrar numa melodia */
-const desenhoAbafarDedo = `<svg class="esquema" viewBox="0 0 420 176" role="img" aria-label="Dois passos numa melodia: se a corda solta anterior continuar a vibrar, choca com a nota seguinte; basta encostar-lhe de leve a ponta de um dedo para a calar.">
-  <rect x="4" y="6" width="200" height="164" rx="12" fill="#fff"/>
-  <text x="104" y="27" text-anchor="middle" font-size="12.5" font-weight="700" fill="#c4243b">1. A corda solta vibra</text>
-  <text x="50" y="69" text-anchor="end" font-size="12" font-weight="700" fill="#2b0f1c">3.ª Lá</text>
-  <line x1="56" y1="64" x2="192" y2="64" stroke="#6b4d59" stroke-width="3"/>
-  <text x="50" y="109" text-anchor="end" font-size="12" font-weight="700" fill="#2b0f1c">2.ª Si</text>
-  <path d="M56 104q8-7 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0" fill="none" stroke="#c4243b" stroke-width="3" stroke-linecap="round"/>
-  <text x="104" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#2b0f1c">Si e Lá soam juntos</text>
-  <text x="104" y="155" text-anchor="middle" font-size="11.5" fill="#6b4d59">(a melodia fica suja)</text>
-  <rect x="216" y="6" width="200" height="164" rx="12" fill="#fff"/>
-  <text x="316" y="27" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0b6b5d">2. Encostas um dedo direito</text>
-  <text x="262" y="69" text-anchor="end" font-size="12" font-weight="700" fill="#0b6b5d">3.ª Lá</text>
-  <line x1="268" y1="64" x2="404" y2="64" stroke="#0b6b5d" stroke-width="3.5"/>
-  <text x="262" y="109" text-anchor="end" font-size="12" font-weight="700" fill="#6b4d59">2.ª Si</text>
-  <line x1="268" y1="104" x2="404" y2="104" stroke="#b8a8ae" stroke-width="2.5"/>
-  <circle cx="308" cy="104" r="14" fill="#0b6b5d"/><text x="308" y="109" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">m</text>
-  <rect x="330" y="92" width="66" height="22" rx="6" fill="#f7eff1"/>
-  <text x="363" y="107" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0b6b5d">cala-se!</text>
-  <text x="316" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#2b0f1c">Encostas de leve à 2.ª:</text>
-  <text x="316" y="155" text-anchor="middle" font-size="11.5" fill="#0b6b5d">só fica o Lá a soar</text></svg>`;
+let demoRaf = 0, demoSomTimers = [], demoEstado = null;
+function pararDemosAbafar() {
+  cancelAnimationFrame(demoRaf); demoRaf = 0;
+  demoSomTimers.forEach(clearTimeout); demoSomTimers = [];
+  demoEstado = null;
+}
+function iniciarDemosAbafar() {
+  pararDemosAbafar();
+  const caixas = [...document.querySelectorAll(".demo-abafar")];
+  if (!caixas.length) return;
+  const ler = el => ({
+    el, d: DEMOS_ABAFAR[el.dataset.demoAbafar],
+    passos: [...el.querySelectorAll(".demo-passos span")],
+    legenda: el.querySelector(".demo-legenda"),
+    fioA: el.querySelector(".fio-a"), fioB: el.querySelector(".fio-b"),
+    ondasA: el.querySelector(".ondas-a"), ondasB: el.querySelector(".ondas-b"),
+    anel: el.querySelector(".toque-anel"), cala: el.querySelector(".selo-cala"), sujo: el.querySelector(".selo-sujo"),
+    dedoA: el.querySelector(".dedo-a"), dedoB: el.querySelector(".dedo-b"),
+    lblA: el.querySelector(".lbl-a"), lblB: el.querySelector(".lbl-b"),
+  });
+  const lista = caixas.map(ler);
+  const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
+  const desenharUm = (u, t, modo) => {
+    const { d } = u, yA = d.a.y, yB = d.b.y, dir = yB > yA ? 1 : -1;
+    let passo = 0, ampA = 0, ampB = 0, corA = "#6b4d59", corB = "#6b4d59", calou = 0, anelT = 0, emSujo = modo === "sujo";
+    let ax = 204, ay = yA, bx = 154, by = yB - 14 * dir, opB = 0.45;
+    if (emSujo) {
+      // 0..1.4s toca A; 1.4..3.5s toca B SEM calar A (ambas vibram em vermelho!)
+      const p = t / 3.6;
+      if (t < 1.4) {
+        passo = 0;
+        const k = t / 1.4;
+        ampA = 8.5 * Math.exp(-k * 1.1);
+        corA = "#c4243b";
+        ax = 204 - 10 * Math.sin(Math.min(1, k * 3) * Math.PI);
+        ay = yA + (k < 0.25 ? lerp(-10 * dir, 12 * dir, k / 0.25) : lerp(12 * dir, 16 * dir, (k - 0.25) / 0.75));
+      } else {
+        passo = 2;
+        const k = (t - 1.4) / 2.2;
+        ampA = 6.5 * Math.exp(-k * 0.9);
+        ampB = 8.5 * Math.exp(-k * 1.1);
+        corA = "#c4243b"; corB = "#c4243b";
+        if (d.mesmoDedo) {
+          ax = 204 - 8 * Math.sin(Math.min(1, k * 3) * Math.PI);
+          ay = yB + (k < 0.2 ? lerp(-10 * dir, 12 * dir, k / 0.2) : 12 * dir);
+        } else {
+          ay = yA + 18 * dir;
+          by = yB + (k < 0.25 ? lerp(-10 * dir, 10 * dir, k / 0.25) : 10 * dir);
+          opB = 1;
+        }
+      }
+      u.passos.forEach((s, i) => { s.className = i === 0 || (t >= 1.4 && i === 2) ? "sujo" : ""; });
+      if (u.legenda.textContent !== d.sujo) u.legenda.textContent = d.sujo;
+      u.sujo.setAttribute("opacity", t >= 1.4 && p < 0.96 ? "1" : "0");
+    } else {
+      u.sujo.setAttribute("opacity", "0");
+      if (t < 1.5) {
+        passo = 0;
+        const k = t / 1.5;
+        ampA = k > 0.08 ? 8.5 * Math.exp(-(k - 0.08) * 1.1) : 0;
+        corA = k > 0.08 ? "#c4243b" : "#6b4d59";
+        ax = 204 - 12 * Math.sin(Math.min(1, k * 2.5) * Math.PI);
+        ay = yA + (k < 0.2 ? lerp(-12 * dir, 14 * dir, k / 0.2) : lerp(14 * dir, 18 * dir, (k - 0.2) / 0.8));
+      } else if (t < 2.6) {
+        passo = 1;
+        const k = (t - 1.5) / 1.1;
+        // Encosta suavemente na própria corda A — sem puxar! A corda fica 100% parada na hora.
+        ay = lerp(yA + 18 * dir, yA, Math.min(1, k / 0.22));
+        ampA = k < 0.18 ? 4 * (1 - k / 0.18) : 0;
+        corA = k < 0.18 ? "#c4243b" : "#b8a8ae";
+        calou = k >= 0.18 ? Math.min(1, (k - 0.18) / 0.15) : 0;
+        anelT = k >= 0.16 && k < 0.7 ? (k - 0.16) / 0.54 : 0;
+      } else {
+        passo = 2;
+        const k = Math.min(1, (t - 2.6) / 1.6);
+        corA = "#b8a8ae"; // A continua completamente calada!
+        calou = k < 0.35 ? 1 - k / 0.35 : 0;
+        if (d.mesmoDedo) {
+          ay = k < 0.22 ? lerp(yA, yB, k / 0.22) : yB + lerp(0, 14 * dir, Math.min(1, (k - 0.22) / 0.28));
+          ax = k >= 0.22 ? 204 - 10 * Math.sin(Math.min(1, (k - 0.22) * 3) * Math.PI) : 204;
+        } else {
+          ay = lerp(yA, yA + 16 * dir, Math.min(1, k / 0.3));
+          by = k < 0.2 ? lerp(yB - 14 * dir, yB, k / 0.2) : yB + lerp(0, 12 * dir, Math.min(1, (k - 0.2) / 0.3));
+          opB = 1;
+        }
+        ampB = k > 0.22 ? 8.5 * Math.exp(-(k - 0.22) * 1.1) : 0;
+        corB = k > 0.22 ? "#0b6b5d" : "#6b4d59";
+      }
+      u.passos.forEach((s, i) => { s.className = i === passo ? "on" : ""; });
+      if (u.legenda.textContent !== d.textos[passo]) u.legenda.textContent = d.textos[passo];
+    }
+    const w = performance.now() / 16;
+    const da = ampA ? ampA * Math.sin(w * 1.15) : 0, db = ampB ? ampB * Math.sin(w * 1.45) : 0;
+    u.fioA.setAttribute("d", `M78 ${yA}Q240 ${(yA + da).toFixed(1)} 402 ${yA}`);
+    u.fioA.setAttribute("stroke", corA);
+    u.fioB.setAttribute("d", `M78 ${yB}Q240 ${(yB + db).toFixed(1)} 402 ${yB}`);
+    u.fioB.setAttribute("stroke", corB);
+    u.lblA.setAttribute("fill", corA === "#c4243b" ? "#c4243b" : corA === "#b8a8ae" ? "#6b4d59" : "#2b0f1c");
+    u.lblB.setAttribute("fill", corB === "#0b6b5d" ? "#0b6b5d" : corB === "#c4243b" ? "#c4243b" : "#2b0f1c");
+    u.ondasA.setAttribute("opacity", ampA > 1.2 ? (0.35 + 0.5 * Math.abs(Math.sin(w * 0.25))).toFixed(2) : "0");
+    u.ondasB.setAttribute("opacity", ampB > 1.2 ? (0.35 + 0.5 * Math.abs(Math.sin(w * 0.25))).toFixed(2) : "0");
+    u.ondasB.setAttribute("stroke", emSujo ? "#c4243b" : "#0b6b5d");
+    u.anel.setAttribute("r", (16 + anelT * 20).toFixed(1));
+    u.anel.setAttribute("opacity", anelT ? (1 - anelT).toFixed(2) : "0");
+    u.cala.setAttribute("opacity", calou.toFixed(2));
+    u.dedoA.setAttribute("transform", `translate(${ax.toFixed(1)} ${ay.toFixed(1)})`);
+    if (u.dedoB) { u.dedoB.setAttribute("transform", `translate(${bx.toFixed(1)} ${by.toFixed(1)})`); u.dedoB.setAttribute("opacity", opB); }
+  };
+  let inicioLoop = performance.now();
+  const passoFrame = agora => {
+    if (escuta || banda) { demoRaf = 0; return; }
+    for (const u of lista) {
+      if (demoEstado && demoEstado.el === u.el) {
+        const dt = (agora - demoEstado.ini) / 1000, dur = demoEstado.modo === "sujo" ? 3.6 : 4.5;
+        if (dt >= dur) { demoEstado = null; inicioLoop = agora; }
+        else { desenharUm(u, dt, demoEstado.modo); continue; }
+      }
+      if (parado) { desenharUm(u, 2.0, "limpo"); continue; }
+      desenharUm(u, ((agora - inicioLoop) / 1000) % 4.6, "limpo");
+    }
+    if (!parado || demoEstado) demoRaf = requestAnimationFrame(passoFrame); else demoRaf = 0;
+  };
+  demoRaf = requestAnimationFrame(passoFrame);
+
+  // Botões de ouvir com som sincronizado com a animação
+  for (const u of lista) {
+    u.el.querySelectorAll("[data-demo-play]").forEach(bt => bt.onclick = async () => {
+      if (escuta || banda) pararEscuta();
+      demoSomTimers.forEach(clearTimeout); demoSomTimers = [];
+      Micro.calar();
+      await Micro.preparar();
+      const modo = bt.dataset.demoPlay, fA = tom(u.d.a.nota).freq, fB = tom(u.d.b.nota).freq;
+      demoEstado = { el: u.el, modo, ini: performance.now() };
+      const t0 = Micro.agora() + 0.1;
+      if (modo === "limpo") {
+        Micro.nota(fA, t0, 3.0, 0.85);
+        demoSomTimers.push(setTimeout(() => Micro.calar(), 1680)); // corta a corda A exatamente quando o dedo encosta!
+        demoSomTimers.push(setTimeout(() => Micro.nota(fB, Micro.agora() + 0.02, 1.9, 0.85), 2950));
+      } else {
+        Micro.nota(fA, t0, 3.3, 0.85);
+        demoSomTimers.push(setTimeout(() => Micro.nota(fB, Micro.agora() + 0.02, 2.0, 0.85), 1450)); // sem calar a A!
+      }
+      if (!demoRaf) demoRaf = requestAnimationFrame(passoFrame);
+    });
+  }
+}
 
 /* Bloco interativo: explica visualmente e de ouvido como carregar nas casas sobe a nota na mesma corda */
 function blocoSubir(n, casas, titulo, texto, cmpCorda, cmpNota, cmpRotulo) {
@@ -771,8 +940,8 @@ const AULAS = {
       <li><b>Mexe só o polegar:</b> o movimento nasce na base do polegar, junto à palma. Deixa o pulso e a mão quietos (com i, m, a pousados nas finas).</li>
       <li><b>Menos força:</b> as cordas grossas já soam alto sozinhas. Quando carregas com força, o polegar escapa e esbarra na corda do lado.</li></ol></div>
       <div class="explica"><h3>O que é a marca × na pauta?</h3>
-      <p>Quando mudas de uma corda grossa para outra, a anterior fica a vibrar. Encosta-lhe o polegar de leve para a calar:</p>
-      ${desenhoAbafarGrave}</div></section>`,
+      <p>Quando mudas de uma corda grossa para outra, a anterior continua a vibrar. Encostas o polegar de leve <b>na própria corda que está a vibrar</b> (sem puxar!) antes de tocares a próxima:</p>
+      ${demoAbafar("grave")}</div></section>`,
     videos: [],
     nota: "As três cordas grossas são a 4.ª (Ré), a 5.ª (Lá) e a 6.ª (Mi grave). Na pauta têm uma risca verde por cima e a letra p.",
     pergunta: "O polegar ficou à frente do indicador, sem bater nos outros dedos?",
@@ -790,8 +959,8 @@ const AULAS = {
       <li><b>Deixa tudo soar:</b> não abafes uma corda quando tocas a seguinte.</li>
       <li><b>Ritmo:</b> tal como nas aulas anteriores, se fugires à batida a app manda-te bater na perna antes de voltares ao compasso.</li></ol>
       <div class="explica"><h3>O que é a marca × na pauta? (opcional)</h3>
-      <p>Dentro do compasso deixas tudo soar junto. Quando a corda grossa muda (<b>×</b>), podes encostar o polegar de leve à corda grossa que ficou a vibrar para o som ficar ainda mais limpo. Se ainda estás a apanhar o jeito do arpejo, ignora o × por agora.</p>
-      ${desenhoAbafarGrave}</div></section>`,
+      <p>Dentro do compasso deixas tudo soar junto. Quando a corda grossa muda (<b>×</b>), podes encostar o polegar de leve <b>na corda grossa que ficou a vibrar</b> (sem puxar!) antes de tocares a nova. Se ainda estás a apanhar o arpejo, ignora o × por agora.</p>
+      ${demoAbafar("grave")}</div></section>`,
     videos: [],
     nota: "Pousa o polegar no baixo antes da batida e deixa i e m perto do Sol e do Si.",
     pergunta: "A mão ficou quieta por cima das cordas, sem saltar?",
@@ -812,8 +981,8 @@ const AULAS = {
       <li>Primeiro carregas com a esquerda, depois tocas com a direita. Se zumbir, chega o dedo ao ferro antes de fazeres mais força.</li>
       <li><b>Mão direita:</b> voltas a pousar o polegar na 6.ª corda (como nas Aulas 1 a 3) e alternas indicador e médio.</li></ol>
       <div class="explica"><h3>O que é a marca × numa melodia?</h3>
-      <p>Numa melodia queres ouvir uma nota limpa de cada vez. Onde vês <b>×</b> (mudas de corda depois de uma corda solta), encosta de leve um dedo à corda anterior para a calar:</p>
-      ${desenhoAbafarDedo}</div></section>`,
+      <p>Numa melodia queres ouvir uma nota limpa de cada vez. Onde vês <b>×</b> (mudas depois de uma corda solta), encostas um dedo da mão direita de leve <b>na própria corda solta</b> (sem puxar!) para a calar:</p>
+      ${demoAbafar("dedo")}</div></section>`,
     videos: ["primeiraNota"],
     nota: "É normal as pontas dos dedos ficarem doridas nos primeiros dias. Faz pouco de cada vez. Se te doer o pulso ou a mão, para.",
     pergunta: "O polegar esquerdo só encosta, ou está a apertar?",
@@ -867,8 +1036,8 @@ const AULAS = {
       <li>Quando entrar o polegar (p-i-m-a), há duas cordas chamadas Mi: a 6.ª é o Mi grave (p) e a 1.ª é o Mi agudo (a).</li>
       <li>Deixa as cordas soar umas por cima das outras.</li></ol>
       <div class="explica"><h3>O que é a marca × na pauta? (opcional)</h3>
-      <p>Quando a corda grossa muda (<b>×</b>), podes encostar o polegar de leve à corda grossa que ficou a vibrar para o som ficar mais limpo:</p>
-      ${desenhoAbafarGrave}</div></section>`,
+      <p>Quando a corda grossa muda (<b>×</b>), podes encostar o polegar de leve <b>na corda grossa que ficou a vibrar</b> (sem puxar!) antes de tocares a nova:</p>
+      ${demoAbafar("grave")}</div></section>`,
     videos: [],
     nota: "Se sentires tensão nas costas da mão ou nos dedos, para e sacode a mão. O anelar solta-se em poucos dias de treino curto.",
     pergunta: "Conseguiste mexer o anelar sem puxar o médio atrás?",
@@ -1153,6 +1322,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
   if (aquece === undefined) dizer(A.titulo, A.intro); else dizer(`Aquecimento: ${SERIES[serie].curto}`, "Uma série que já conheces, para acordar a mão.");
   vista.innerHTML = `<div class="duas"><section class="pilha" id="exercicio"></section>${A.lado()}</div>
     ${A.videos.length ? `<section class="duas">${A.videos.map(video).join("")}</section>` : ""}`;
+  iniciarDemosAbafar();
   const caixa = $("#exercicio");
   const largura = e => `style="flex-grow:${e.dur}"`;
   const legendaSom = (modo, temMarcas) => {
@@ -1282,7 +1452,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     $("#ouvi").textContent = A.pergunta;
   };
   const botao = t => { const b = $("#ligar"); if (b) { b.textContent = t; b.parentNode.classList.toggle("fixos", t === "Parar"); } };
-  const pronto = () => { botao("Começar"); mostrarAmostra(SERIES[serie]); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); };
+  const pronto = () => { botao("Começar"); mostrarAmostra(SERIES[serie]); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); if (!demoRaf) iniciarDemosAbafar(); };
   /* Sem auscultadores a app não ouve quem toca: só a própria pessoa sabe se tocou até ao fim */
   const confirmar = () => {
     if (dados.feito[id] > serie) return passar("Chegaste ao fim.");
@@ -1292,7 +1462,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
   };
 
   async function exemplo() {
-    pararEscuta(); fecharVideos();
+    pararEscuta(); fecharVideos(); pararDemosAbafar();
     const s = SERIES[serie];
     botao("Parar"); $("#palco").scrollIntoView();
     if (s.pauta) return tocar(s, "ouvir", pronto);
@@ -1508,7 +1678,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
 }
 
 function abrir() {
-  clearTimeout(relogioDemo);
+  clearTimeout(relogioDemo); pararDemosAbafar();
   pararEscuta();
   aoTocarCorda = null; marcar(0); verBraco(false); $("#botoesCordas").classList.remove("mudo");
   const id = ecras[location.hash.slice(1)] ? location.hash.slice(1) : "percurso";
