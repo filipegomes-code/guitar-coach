@@ -545,7 +545,7 @@ const AULAS = {
       <li><b>Espera.</b> Carregas em Começar e aparece 4, 3, 2, 1. Ainda não tocas: só ouves a batida.</li>
       <li><b>Toca.</b> Quando aparecer "Toca!", dás um toque em cada batida, ao mesmo tempo que a ouves.</li>
       <li><b>Conta.</b> Enquanto tocas, os números 1, 2, 3, 4 acendem um a um. Di-los em voz alta, para não correres. Depois do 4 volta ao 1. Se os esconderes, vês se já contas sem ajuda.</li>
-      <li>Cada retângulo é uma nota. O que é duas vezes mais largo dura duas batidas: tocas uma vez e deixas soar.</li>
+      <li><b>Deixa soar.</b> Cada retângulo é uma nota, e tocas uma vez no número que está por baixo do nome. Onde diz "soa" não tocas: continuas a contar e deixas a corda soar.</li>
       <li><b>Repete.</b> Se falhares uma nota, a app para, diz o que ouviu e volta ao início desse grupo de quatro batidas. Se fores depressa demais, larga as cordas: bates primeiro na perna com a batida.</li></ol></section>`,
     videos: ["contar"],
     nota: "O som demora a chegar ao microfone, e cada aparelho tem o seu atraso. Por isso vejo se manténs o tempo certo entre as notas. Se tocares sempre um bocadinho tarde, não dou por isso.",
@@ -773,8 +773,10 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
   const pautaHtml = s => {
     const compassos = [];
     for (const e of Aulas.ler(s.pauta)) (compassos[e.inicio >> 2] ||= []).push(e);
+    /* Cada batida tem o seu lugar no retângulo: na primeira toca-se, nas outras a corda fica a soar */
+    const nota = e => `<span ${largura(e)}><i class="batidas" style="grid-template-columns:repeat(${e.dur},minmax(0,1fr))">${Array.from({ length: e.dur }, (_, i) => `<i class="${i ? "soa" : ""}"><b>${i ? "soa" : corda(e.n).nome}</b><u>${e.inicio % 4 + i + 1}</u></i>`).join("")}</i><small></small></span>`;
     return `<div class="contagem" id="contagem" aria-hidden="true" ${dados.numeros ? "" : "hidden"}><b>1</b><b>2</b><b>3</b><b>4</b></div>
-      <ol class="pauta" id="pauta">${compassos.map(c => `<li>${c.map(e => `<span ${largura(e)}>${corda(e.n).nome}<small></small></span>`).join("")}</li>`).join("")}</ol>`;
+      <ol class="pauta${dados.numeros ? "" : " sem-numeros"}" id="pauta">${compassos.map(c => `<li>${c.map(nota).join("")}</li>`).join("")}</ol>`;
   };
   const opcaoNumeros = () => `<label class="linha"><input type="checkbox" id="numeros" style="width:24px;height:24px" ${dados.numeros ? "checked" : ""}> Mostrar os números 1, 2, 3, 4</label>`;
   const opcaoVoz = () => Voz.ha()
@@ -803,7 +805,7 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
     caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ir(+b.dataset.s));
     if (!aberta) return;
     $("#ligar").onclick = comecar;
-    if ($("#numeros")) $("#numeros").onchange = e => { dados.numeros = e.target.checked; guardar(); if ($("#contagem")) $("#contagem").hidden = !dados.numeros; };
+    if ($("#numeros")) $("#numeros").onchange = e => { dados.numeros = e.target.checked; guardar(); if ($("#contagem")) { $("#contagem").hidden = !dados.numeros; $("#pauta").classList.toggle("sem-numeros", !dados.numeros); } };
     if (s.contar) return;
     if (!s.pauta) mostrar([]);
     verOpcaoVoz();

@@ -92,7 +92,7 @@ const Aulas = (() => {
     { id: "contar", curto: "Sem guitarra", titulo: "Primeiro sem guitarra", texto: "Pousa a guitarra. Conta em voz alta, 1, 2, 3, 4, e bate com a mão na perna em cada número. São 20 segundos.", bpm: 60, contar: 16 },
     { id: "batida", curto: "Uma por batida", titulo: "Uma nota em cada batida", texto: "Só o Si. Dás um toque de cada vez que ouves a batida, 16 toques seguidos.", bpm: 60, pauta: "2 2 2 2 | 2 2 2 2 | 2 2 2 2 | 2 2 2 2" },
     { id: "no1", curto: "Mudar no 1", titulo: "Mudar de corda no 1", texto: "Quatro batidas em cada corda. A corda nova entra sempre no 1.", bpm: 60, pauta: "1 1 1 1 | 2 2 2 2 | 3 3 3 3 | 2 2 2 2" },
-    { id: "longas", curto: "Notas longas", titulo: "Notas de duas batidas", texto: "Toca no 1 e no 3. No 2 e no 4 deixas a corda soar.", bpm: 60, pauta: "1:2 1:2 | 2:2 2:2 | 3:2 3:2 | 2:2 2:2 | 1:2 2:2 | 3:2 2:2 | 1:2 2:2 | 3:4" },
+    { id: "longas", curto: "Notas longas", titulo: "Notas de duas batidas", texto: "Cada nota dura duas batidas. Tocas no 1 e no 3. No 2 e no 4 não tocas: contas e deixas a corda soar. A última dura quatro.", bpm: 60, pauta: "1:2 1:2 | 2:2 2:2 | 3:2 3:2 | 2:2 2:2 | 1:2 2:2 | 3:2 2:2 | 1:2 2:2 | 3:4" },
   ];
   /* Peça original, feita para esta app: a parte do aluno só muda para a corda do lado. */
   const PARTE = "1 2 3 2 | 1 2 3 2 | 3 2 1 2 | 2:2 2:2 | 1 2 3 2 | 1 2 3 2 | 3 2 3 2 | 1:4";
