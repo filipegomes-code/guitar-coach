@@ -221,6 +221,7 @@ const VIDEOS = {
   contar: { id: "VoTnWActAvE", de: 207, ate: 270, titulo: "Contar enquanto se toca", quem: "Bradford Werner, em inglês", nota: "Repara que ele diz os números em voz alta e toca ao mesmo tempo." },
   estudo: { id: "VoTnWActAvE", de: 24, ate: 73, titulo: "Uma música só com estas três cordas", quem: "Bradford Werner, em inglês", nota: "Não é a música desta aula, mas toca-se da mesma maneira: só com a mão direita." },
   primeiraNota: { id: "Lsgg_ve_Hd4", de: 72, ate: 212, titulo: "A primeira nota com a mão esquerda", quem: "Bradford Werner, em inglês", nota: "É a mesma nota desta aula: Lá, na 3.ª corda, casa 2. Olha para a mão mais do que para o texto." },
+  dedoDobrado: { id: "HTjwvwCZmRo", de: 795, ate: 842, titulo: "O dedo bate na corda do lado?", quem: "Bradford Werner, em inglês", nota: "São 45 segundos. Ele mostra o dedo a bater na corda e, depois, a palma mais perto da guitarra e o dedo dobrado." },
   duasCordas: { id: "HjKpXSuRW9I", de: 0, titulo: "As notas da 1.ª e da 2.ª corda", quem: "Bradford Werner, em inglês", nota: "Mostra as notas desta aula e as da Aula 8. Ele também usa o mindinho na casa 3." },
   cincoMusicas: { id: "cvsyIbLw7rk", de: 0, titulo: "Várias músicas simples, até ao Hino da Alegria", quem: "Bradford Werner, em inglês", nota: "É comprido. Avança até ao Hino da Alegria, que é a última. A versão dele pode ter um ritmo um bocadinho diferente." },
 };
@@ -231,7 +232,7 @@ function video(chave) {
   return `<figure><div class="video" data-video="${chave}">${emFicheiro
     ? `<a href="${url}" target="_blank" rel="noopener" ${fundo}><span>Ver no YouTube</span></a>`
     : `<button ${fundo} aria-label="Ver o vídeo: ${v.titulo}"><span>Ver o vídeo</span></button>`}</div>
-    <figcaption><b>${v.titulo}</b>${v.nota} <a href="${url}" target="_blank" rel="noopener">${v.quem}</a>.</figcaption></figure>`;
+    <figcaption><b>${v.titulo}</b>${v.nota} <a href="${url}" target="_blank" rel="noopener">${v.quem}</a>. <span class="anuncio">Se vier um anúncio primeiro, é do YouTube: carrega em Ignorar.</span></figcaption></figure>`;
 }
 document.addEventListener("click", e => {
   const caixa = e.target.closest(".video button")?.parentElement;
@@ -428,6 +429,24 @@ function desenhoDedo(...quais) {
   };
   return `<svg class="esquema" viewBox="0 0 420 ${quais.length * 124 - 4}" role="img" aria-label="${quais.map(q => `Do Lá para o ${DEDO_DEPOIS[q].para}: ${DEDO_DEPOIS[q].faz}, porque ${DEDO_DEPOIS[q].porque}.`).join(" ")}">${quais.map(linha).join("")}</svg>`;
 }
+
+/* O dedo do Lá visto da ponta do braço: deitado bate no Si, em arco passa-lhe por cima. */
+const desenhoDobrar = (() => {
+  const lado = (x, dedo, bate, cor, titulo, texto) => `<g transform="translate(${x} 0)"><rect x="2" y="2" width="204" height="196" rx="12" fill="#f7eff1"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${dedo}" stroke="#2b0f1c" stroke-width="32"/><path d="${dedo}" stroke="#e3b795" stroke-width="28"/></g>
+    <rect x="16" y="121" width="130" height="19" rx="5" fill="#4a2435"/>
+    <circle cx="48" cy="115" r="6" fill="#f2b23e" stroke="#2b0f1c" stroke-width="1.5"/><circle cx="96" cy="109" r="6" fill="${bate ? "#c4243b" : "#fffaf0"}" stroke="#2b0f1c" stroke-width="1.5"/>
+    ${bate ? `<path d="M82 104l-7 -4M96 98V90M110 104l7 -4" transform="translate(0 -1)" stroke="#c4243b" stroke-width="3" stroke-linecap="round"/>` : ""}
+    <g text-anchor="middle" fill="#fff" font-size="12" font-weight="700"><text x="48" y="135">Lá</text><text x="96" y="135">Si</text></g>
+    <g text-anchor="middle"><text x="104" y="164" font-size="15" font-weight="700" fill="${cor}">${titulo}</text><text x="104" y="184" font-size="13" fill="#2b0f1c">${texto}</text></g></g>`;
+  return `<svg class="esquema" viewBox="0 0 420 200" role="img" aria-label="O dedo que carrega no Lá, visto da ponta do braço. Deitado, bate na corda do Si. Dobrado em arco, passa por cima dela.">
+    ${lado(0, "M52 100L112 86L176 96", true, "#c4243b", "Dedo deitado", "bate na corda do Si")}
+    ${lado(212, "M48 97L56 58Q62 32 92 32H118Q150 32 160 62L172 104", false, "#0b6b5d", "Dedo dobrado", "passa por cima do Si")}</svg>`;
+})();
+const comoDobrar = `<h2 id="dobrar">O dedo bate na corda do Si?</h2>
+      ${desenhoDobrar}
+      <ol class="pilha"><li>Chega a <b>palma da mão</b> mais perto do braço da guitarra.</li>
+      <li>Carrega com a <b>pontinha</b> do dedo, junto à unha. A unha tem de estar curta.</li></ol>`;
 
 /* ---------- Demonstração animada: como parar (abafar) uma corda ----------
    Mostra as cordas a vibrar a sério, o dedo a encostar sem puxar (a corda cala-se logo), e a corda seguinte a soar limpa.
@@ -1072,6 +1091,8 @@ const AULAS = {
       <li>O polegar esquerdo fica atrás do braço, direito, mais ou menos atrás do dedo médio. Só encosta, não aperta.</li>
       <li>Primeiro carregas com a esquerda, depois tocas com a direita. Se zumbir, chega o dedo ao ferro antes de fazeres mais força.</li>
       <li><b>Mão direita:</b> voltas a pousar o polegar na 6.ª corda (como nas Aulas 1 a 3) e alternas indicador e médio.</li></ol>
+      ${comoDobrar}
+      ${video("dedoDobrado")}
       <h2>Depois do Lá, o dedo fica ou sai?</h2>
       ${desenhoDedo("fica", "sai")}
       <div class="explica"><h3>O que é a marca × numa melodia?</h3>
@@ -1521,7 +1542,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
       <ol class="series">${SERIES.map((x, i) => `<li><button data-s="${i}" ${i > dados.feito[id] ? "disabled" : ""} ${i === serie ? "aria-current=true" : ""}>${x.curto}${x.extra ? " (extra)" : ""}</button></li>`).join("")}</ol>
       ${!aberta ? `<p>Primeiro acaba a ${!aula0Feita() ? "Aula 0: assinala a postura e aprende os nomes das três cordas finas" : AULAS[A.antes].nome}.</p><a class="bt" href="#${!aula0Feita() ? "aula0" : A.antes}">Abrir a ${!aula0Feita() ? "Aula 0" : AULAS[A.antes].nome}</a>`
       : `<p>${s.texto} ${regra}</p>
-        ${s.dedoDepois ? desenhoDedo(s.dedoDepois) : ""}${s.contar ? "" : ondeCarregar(s)}${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
+        ${s.dedoDepois ? desenhoDedo(s.dedoDepois) : ""}${s.dedoDepois === "fica" ? `<button class="bt leve" id="verDobrar">O dedo bate na corda do Si?</button>` : ""}${s.contar ? "" : ondeCarregar(s)}${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
         <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
         ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
         <div class="linha"><button class="bt" id="ligar">Começar</button>${s.contar ? `</div>${opcaoNumeros()}` : `<button class="bt leve" id="recomecar" hidden>Voltar ao início</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${s.pauta ? opcaoNumeros() : ""}${s.pauta && !s.melodia ? `<div id="opcaoVoz"></div>` : ""}${barraMicro}`}
@@ -1529,6 +1550,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ir(+b.dataset.s));
     if (!aberta) return;
     $("#ligar").onclick = comecar;
+    if ($("#verDobrar")) $("#verDobrar").onclick = () => $("#dobrar").scrollIntoView({ behavior: "smooth" });
     if ($("#numeros")) $("#numeros").onchange = e => { dados.numeros = e.target.checked; guardar(); if ($("#contagem")) { $("#contagem").hidden = !dados.numeros; $("#pauta").classList.toggle("sem-numeros", !dados.numeros); } };
     if (s.contar) return;
     if (!s.pauta) mostrar([]);

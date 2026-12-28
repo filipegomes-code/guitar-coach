@@ -66,7 +66,8 @@ nav a[aria-current]{background:var(--abeto);color:var(--pau);font-weight:600}
 #pontos .segue{background:#4a2435;color:#fff;box-shadow:none;border:2px dashed #fff}
 .onde{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 /* a tocar, os pontos no braço já o dizem, e a pauta faz falta à vista */
-.a-tocar .onde,.a-tocar #exercicio>.esquema{display:none}
+.a-tocar .onde,.a-tocar #exercicio>.esquema,.a-tocar #verDobrar{display:none}
+#verDobrar{justify-self:start;align-self:start}#dobrar{scroll-margin-top:16px}.anuncio{color:#6b4d59}
 .onde li{background:var(--claro);border-radius:8px;padding:6px 12px}
 .onde b{font-size:19px;margin-right:4px}
 .explica{background:var(--claro);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
