@@ -137,6 +137,7 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
 .ajuda{background:var(--claro);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
 
 .contagem{display:grid;grid-template-columns:repeat(4,1fr);max-width:420px;gap:8px;text-align:center;font-size:30px;font-weight:700;line-height:1.7}
+#atalho~#exemplo,#atalho~a{display:none}
 .contagem b{border-radius:10px;background:var(--claro)}
 .contagem b.on{background:var(--pau);color:#fff}
 .pauta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;list-style:none;padding:0}
@@ -167,6 +168,6 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
   #sinal{bottom:120px;width:172px;height:172px;font-size:20px}#sinal svg{width:80px;height:80px}#sinal b{font-size:76px}#sinal.toca b{font-size:46px}
   .a-ouvir #exercicio>h2,.a-ouvir #exercicio>.series,.a-ouvir #exercicio>p:not(#ouvi):not(#fraco){display:none}
   .a-ouvir main{padding-top:16px}.a-ouvir #ouvi{font-size:18px;color:var(--pau);min-height:56px}
-  .a-ouvir #ligar{width:100%}.a-ouvir #recomecar:not([hidden])~#exemplo{display:none}
+  .a-ouvir #ligar{width:100%}.a-ouvir #atalho~#recomecar{display:none}.a-ouvir #recomecar:not([hidden])~#exemplo{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
