@@ -742,8 +742,8 @@ const AULAS = {
     intro: "Só uma nota nova: carregas na 3.ª corda (casa 2) e o Sol sobe para Lá.",
     fim: "Já tocas com as duas mãos. A seguir, a Aula 7 junta o Dó e o Ré.",
     lado: () => `<section class="pilha">
-      ${blocoSubir(3, 2, "Porque é que a 3.ª corda (Sol) passa a Lá?",
-        "Quando carregas numa casa, encurtas a corda e o som sobe passo a passo. Só existem 7 nomes de notas (Dó, Ré, Mi, Fá, Sol, Lá, Si) — por isso repetem-se mais graves e mais agudas, tal como o Mi da 6.ª e da 1.ª corda.",
+      ${blocoSubir(3, 2, "O que são as casas — e porque é que a 3.ª corda passa a Lá",
+        "O braço da guitarra tem ferrinhos atravessados: os espaços de madeira entre eles chamam-se <b>casas</b> (a casa 1 é o primeiro espaço, junto à cabeça). Quando carregas numa casa, encurtas a corda e o som sobe passo a passo. Só existem 7 nomes de notas (Dó, Ré, Mi, Fá, Sol, Lá, Si) — por isso repetem-se mais graves e mais agudas, tal como o Mi da 6.ª e da 1.ª corda.",
         5, "3-2", "Ouvir os dois Lás (5.ª corda e 3.ª, casa 2)")}
       <h2>Onde pôr o dedo</h2>
       ${desenhoCasa}
