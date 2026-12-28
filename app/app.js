@@ -1263,7 +1263,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
         const cedo = desvios.filter(d => d < -Aulas.FOLGA).length, tarde = desvios.filter(d => d > Aulas.FOLGA).length;
         if (cedo + tarde > desvios.length / 2) {
           if (cedo > tarde) return correu(compasso(e));
-          repetir(compasso(e), "Chegaste depois da batida: prepara o dedo antes.", "duvida", "Tarde", "tarde");
+          repetir(compasso(e), "Chegaste depois da batida: prepara o dedo antes.", "duvida", "Tarde", "tarde", true);
           return true;
         }
       }
