@@ -74,13 +74,25 @@ function sinal(tipo, texto = "", tempo = 0, numero = "") {
 const dizer = (titulo, texto = "") => { fala.innerHTML = `<h1>${titulo}</h1><p>${texto}</p>`; };
 
 let aoTocarCorda = null; // o que fazer quando se clica numa corda; cada ecrã pode mudar
-$("#botoesCordas").addEventListener("click", e => {
-  const b = e.target.closest("button");
-  if (!b) return;
+function tocarCorda(b) {
   const c = corda(+b.dataset.corda);
   if (aoTocarCorda) return aoTocarCorda(c);
   vibrar(c.n); Micro.tocar(c.freq);
+}
+/* Uma corda soa quando se carrega, não quando se larga. O click fica para o teclado e os leitores de ecrã. */
+let carregada = null;
+$("#botoesCordas").addEventListener("mousedown", e => {
+  const b = e.target.closest("button");
+  if (!b || e.button) return;
+  carregada = b; tocarCorda(b);
 });
+$("#botoesCordas").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b && b !== carregada) tocarCorda(b);
+});
+document.addEventListener("mouseup", () => setTimeout(() => { carregada = null; }));
+document.addEventListener("mousedown", () => Micro.aquecer(CORDAS.map(c => c.freq)), { once: true, capture: true });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) Micro.retomar(); });
 
 /* ---------- Vídeos ---------- */
 const VIDEOS = {
@@ -270,7 +282,7 @@ const ecras = {
       ${Object.entries(AULAS).map(([id, a]) => li(id, a.nome, a.resumo, aulaFeita(id), dados.feito[id] ? `Vais na série ${dados.feito[id] + 1} de ${Aulas.precisas(a.series)}.` : "")).join("")}
     </ol></section>`;
     vista.insertAdjacentHTML("beforeend", `<section class="pilha"><h2>Treinos à parte</h2><ol class="passos"><li><h3>Sala Si e Sol</h3>
-      <p>Para quem troca estas duas cordas. Com a guitarra ou só de ouvido.</p><a class="bt leve" href="#aula-si-sol">Abrir a sala</a></li></ol></section>`);
+      <p>Ouves uma das duas e dizes qual foi. Só de ouvido, sem guitarra.</p><a class="bt leve" href="#aula-si-sol">Abrir a sala</a></li></ol></section>`);
   },
 
   /* ---------- Afinador ---------- */
@@ -492,7 +504,7 @@ const ecras = {
     dizer(pior ? `Onde falhas mais: ${pior.c.nome}` : comDados.length ? "Ainda não falhaste nenhuma" : "Ainda não há nada para mostrar",
       pior ? `Quando te peço ${rotulo(pior.c)}, o engano mais comum é sair ${pior.pior[0]} (${pior.pior[1]} ${pior.pior[1] === 1 ? "vez" : "vezes"}).` : comDados.length ? "" : "Faz a primeira série da Aula 1 e volta cá.");
     const trocaSiSol = pior && [rotulo(corda(2)), rotulo(corda(3))].includes(rotulo(pior.c)) && [rotulo(corda(2)), rotulo(corda(3))].includes(pior.pior[0]);
-    if (trocaSiSol) fala.insertAdjacentHTML("beforeend", `<a class="bt" href="#aula-si-sol">Treinar na sala Si e Sol</a>`);
+    if (trocaSiSol) fala.insertAdjacentHTML("beforeend", `<a class="bt" href="#aula-si-sol">Distinguir o Si do Sol de ouvido</a>`);
     vista.innerHTML = `<section class="pilha"><h2>Toques certos em cada corda</h2><div class="barras">${linhas.map(l => {
       const p = l.total ? Math.round(100 * l.certas / l.total) : 0;
       return `<div class="barra"><b>${rotulo(l.c)}</b><div><i style="width:${p}%"></i></div><span>${l.total ? `${l.certas} de ${l.total} (${p}%)` : "Sem toques ainda"}</span></div>`;
@@ -1035,7 +1047,7 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
       }
       guardar(); mostrar(r);
       if (Aulas.passou(r, s.minimo)) return passar(`${r.filter(Boolean).length} certas em ${r.length} toques.`);
-      if (trocas >= 3) ajudar("Andas a trocar o Si com o Sol, e é muito comum. Há uma sala só para treinar isso.", "Ir para a sala Si e Sol", () => { location.hash = "aula-si-sol"; });
+      if (trocas >= 3) ajudar("Andas a trocar o Si com o Sol, e é muito comum. Há uma sala para as distinguires de ouvido.", "Ir para a sala Si e Sol", () => { location.hash = "aula-si-sol"; });
       else if (!Aulas.estaACustar(r)) ajudar();
       else if (serie > 1) ajudar("Isto está a custar, e é normal. Volta um passo atrás por um bocado.", `Voltar a "${SERIES[serie - 1].curto}"`, () => ir(serie - 1));
       if (certa) return pedir();

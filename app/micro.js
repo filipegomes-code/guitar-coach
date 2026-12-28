@@ -109,10 +109,24 @@ const Micro = (() => {
 
   /* Toca já uma corda. O micro fica surdo enquanto soa. */
   async function tocar(freq) {
+    const soar = c => { const s = c.createBufferSource(); s.buffer = corda(freq, 1.8); s.connect(c.destination); s.start(); return s; };
+    surdoAte = performance.now() + 2000;
+    if (ctx?.state === "running") { // toca logo e só depois confirma que o áudio está vivo: confirmar antes atrasava o som
+      const s = soar(ctx);
+      if (await vivo(ctx)) return;
+      s.stop();
+    }
     const c = await contexto();
     surdoAte = performance.now() + 2000;
-    const s = c.createBufferSource(); s.buffer = corda(freq, 1.8); s.connect(c.destination); s.start();
+    soar(c);
   }
+  /* No primeiro clique em qualquer sítio: ligar o áudio e fazer as cordas, para estarem prontas quando forem precisas */
+  async function aquecer(freqs) {
+    await contexto();
+    for (const f of freqs) { await esperar(200); corda(f, 1.8); }
+  }
+  /* Ao voltar ao separador, o browser pode ter o áudio em pausa */
+  const retomar = () => { if (ctx && ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {}); };
 
   /* ---------- Som marcado para uma hora certa, no relógio do áudio ---------- */
   let marcados = [];
@@ -144,5 +158,5 @@ const Micro = (() => {
     if (n === "SemSuporte") return "Este browser não deixa usar o microfone aqui. Abre a app no Chrome ou no Edge.";
     return "Não consegui ligar o microfone (" + (n || e) + "). Tenta outra vez.";
   }
-  return { ligar, desligar, micros, atual, tocar, explicarErro, preparar: contexto, agora, agoraOuvido, nota, tique, calar };
+  return { ligar, desligar, micros, atual, tocar, aquecer, retomar, explicarErro, preparar: contexto, agora, agoraOuvido, nota, tique, calar };
 })();
