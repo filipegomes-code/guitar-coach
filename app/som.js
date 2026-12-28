@@ -63,11 +63,52 @@ const Som = (() => {
     return mag;
   }
 
-  const PARAM = { harmonia: 0.6, fluxo: 0.06, media: 2, nivel: 0.0002, comp: 120 };
+  const PARAM = { harmonia: 0.6, fluxo: 0.06, media: 2, nivel: 0.0002, comp: 120, outro: 0.8, repete: 0.22, parte: 0.6, cresce: 0.2 };
 
   /* Que nota entrou? Compara o som depois do toque com o de antes. */
   function identificar(antes, depois, sr, anterior) {
     const N = 8192, A = espectro(antes, N), D = espectro(depois, N), bin = sr / N;
+    if (parou(A, D, bin)) return null;
+    const nota = entrou(A, D, bin, anterior);
+    if (nota?.midi === anterior || !(anterior < 52)) return nota; // só nas cordas grossas, que soam mais tempo
+    return outraVez(A, D, bin, anterior, nota) || nota;
+  }
+
+  /* Parar uma corda também faz barulho, mas o som encolhe e quase nada cresce: não é um toque.
+     Medido com cordas a serem paradas: cresce até 0,17 do que já soava; nos toques verdadeiros, de 0,3 para cima. */
+  function parou(A, D, bin) {
+    let antes = 0, novo = 0, sA = 0, sD = 0;
+    for (let i = Math.ceil(70 / bin); i * bin < 2500; i++) {
+      antes = Math.max(antes, A[i]); novo = Math.max(novo, D[i] - A[i]);
+      sA += A[i] * A[i]; sD += D[i] * D[i];
+    }
+    return sD < sA && novo < antes * PARAM.cresce;
+  }
+
+  /* A mesma corda, tocada enquanto ainda soa: a diferença entre antes e depois sai torta e parece outra nota (Lá -> Lá sustenido,
+     Mi grave -> Si, que é um harmónico dele). Se o que cresceu está nos harmónicos da nota de antes, incluindo os que a outra não tem, é ela outra vez. */
+  function outraVez(A, D, bin, anterior, nota) {
+    const f0 = freqDeMidi(anterior), alto = (X, f) => { const c = f / bin, w = Math.max(1.5, c * 0.015); let m = 0, k = 0; for (let i = Math.ceil(c - w); i <= c + w; i++) if (X[i] > m) { m = X[i]; k = i; } return { m, k }; };
+    let total = 0, nela = 0, max = 0;
+    for (let i = Math.ceil(Math.max(70, f0 * 0.8) / bin); i * bin < 2500; i++) {
+      const e = Math.max(0, D[i] - A[i]) ** 2, f = i * bin, n = Math.max(1, Math.round(f / f0));
+      total += e; if (Math.abs(f - n * f0) < 10 + f * 0.012) nela += e;
+      max = Math.max(max, D[i]);
+    }
+    const perto = nota && Math.abs(nota.midi - anterior) < 2, quinta = nota && Math.abs(nota.freq / f0 - 3) < 0.09;
+    let so = 0, soma = 0, vivos = 0, altos = 0;
+    for (let n = 1; n <= 8; n++) {
+      const d = alto(D, n * f0), a = alto(A, n * f0), r = nota ? n * f0 / nota.freq : 0;
+      const comum = nota && Math.abs(r - Math.round(r)) < (perto ? 0.03 : 0.07) && Math.round(r) > 0;
+      if (d.m > 0.05 * max) vivos++;
+      if (n === 4 || n === 5) altos += Math.max(0, d.m - a.m);
+      if (!comum) { so += Math.max(0, d.m - a.m); soma += d.m; }
+    }
+    if (quinta && altos < 0.04 * max) return null; // uma nota mais aguda faz ressoar a caixa por baixo, mas não acorda os harmónicos do meio
+    return nela > PARAM.parte * total && so > PARAM.repete * soma && vivos >= 3 ? { freq: f0, midi: anterior } : null;
+  }
+
+  function entrou(A, D, bin, anterior) {
     let max = 0;
     const novo = D.map((v, i) => { const r = Math.max(0, v - A[i]); if (i * bin > 60 && i * bin < 2500 && r > max) max = r; return r; });
     if (!max) return null;
@@ -180,12 +221,15 @@ const Som = (() => {
       const media = Math.min(0.09, [...this.fluxos].sort((a, b) => a - b)[this.fluxos.length >> 1] || 0);
       if (!calarGanho) { this.fluxos.push(fluxo); if (this.fluxos.length > 20) this.fluxos.shift(); }
       const limiar = Math.max(PARAM.nivel, this.ruido * 2.5);
+      // Pousar o polegar na corda a vibrar também faz barulho (zumbe), e o toque vem logo a seguir: vale o último ataque, se for tão forte como o primeiro
+      if (this.pendente && !eBatida && total - this.pendente > sr * 0.03 && this.pendente - this.primeiro < sr * 0.16
+        && fluxo > PARAM.fluxo + media * PARAM.media && fluxo > this.ataque * PARAM.outro) { this.pendente = this.ultimo = total; this.ataque = Math.max(fluxo, this.ataque); }
       if (!eBatida && !this.pendente && total - this.ultimo > sr * 0.16 && nivel > limiar && fluxo > PARAM.fluxo + media * PARAM.media) {
-        this.pendente = total; this.ultimo = total;
-      }
+        this.pendente = this.primeiro = total; this.ultimo = total; this.ataque = fluxo;
+      } else if (this.pendente && total - this.pendente <= sr * 0.03 && !eBatida) this.ataque = Math.max(this.ataque, fluxo);
       if (this.pendente && total >= this.pendente + 4096 + 1024) {
         const t = this.pendente; this.pendente = null;
-        const nota = identificar(this.janela(t - 1024, 4096), this.janela(t + 5120, 4096), sr, this.nota);
+        const nota = identificar(this.janela(this.primeiro - 1024, 4096), this.janela(t + 5120, 4096), sr, this.nota);
         if (nota) { this.nota = nota.midi; this.aoOuvir({ ...nota, instante: t / sr }); }
         else this.ultimo = t - sr * 0.16; // se não era guitarra (voz, estalo), não trava o toque seguinte
       }
