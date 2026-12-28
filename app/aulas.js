@@ -123,6 +123,52 @@ const Aulas = (() => {
     return melhor;
   }
 
-  return { AULA1, AULA2, AULA3, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, precisas, aquecer };
+  /* ---------- Treino à medida ----------
+     Cada engano fica numa lista curta, para os antigos irem saindo: "troca:2-3" (uma corda pela outra, seja qual for a pedida),
+     "correr", "tarde" ou "fora" (da batida). */
+  const GUARDA = 60, REPETIDO = 3;
+  const troca = (a, b) => a !== b && a <= 3 && b <= 3 ? `troca:${Math.min(a, b)}-${Math.max(a, b)}` : null;
+  const anotar = (lista, engano) => engano ? [...lista, engano].slice(-GUARDA) : lista;
+  /* Quem já usava a app: as trocas da Aula 1 estavam contadas por corda, em nomes como "Si (2.ª)" */
+  const enganosAntigos = cordas => Object.entries(cordas).flatMap(([n, r]) => Object.entries(r.erros).flatMap(([nome, vezes]) => {
+    const t = troca(+n, +nome.match(/\((\d)/)?.[1]);
+    return t ? Array(Math.min(vezes, 20)).fill(t) : [];
+  })).slice(-GUARDA);
+  /* O que mais se repete; em caso de empate, o mais recente */
+  function maisComum(lista) {
+    let melhor = null;
+    for (const engano of new Set([...lista].reverse())) {
+      const n = lista.filter(x => x === engano).length;
+      if (n >= REPETIDO && (!melhor || n > melhor.n)) melhor = { engano, n };
+    }
+    return melhor;
+  }
+  const NOME = ["", "Mi", "Si", "Sol"], quatro = c => Array(4).fill(c).join(" | ");
+  function treino(engano) {
+    const [tipo, par] = engano.split(":"), uma = (bpm, texto) => ({ id: "m-uma", curto: "Uma corda", titulo: "Uma corda, bem devagar", texto, bpm, pauta: quatro("2 2 2 2") });
+    const contar = { ...AULA2[0], id: "m-contar" };
+    if (tipo === "troca") {
+      const [a, b] = par.split("-").map(Number), A = NOME[a], B = NOME[b];
+      return { nome: `trocar o ${A} com o ${B}`, dica: `O ${A} é a ${a}.ª corda e o ${B} é a ${b}.ª, ${b - a === 1 ? "logo acima" : "duas acima, com o Si pelo meio"}. Antes de tocares, põe a ponta do dedo na corda certa.`, series: [
+        { id: "m-troca", curto: "Sem batida", titulo: `${A} e ${B}, sem pressa`, texto: "Quatro toques em cada corda, depois dois, depois um. Procura a corda com o dedo antes de tocares.", minimo: 20, ordem: grupos([a, b], [4, 2, 2, 1, 1, 1, 1]) },
+        { id: "m-pares", curto: "Duas a duas", titulo: `${A} e ${B}, duas a duas`, texto: "Agora com a batida, devagar. Dois toques em cada corda.", bpm: 50, pauta: quatro(`${a} ${a} ${b} ${b}`) },
+        { id: "m-vez", curto: "Uma de cada", titulo: `${A} e ${B}, uma de cada`, texto: "Mudas de corda em todas as batidas. É aqui que se costuma trocar.", bpm: 50, pauta: `${a} ${b} ${a} ${b} | ${a} ${b} ${a} ${b} | ${b} ${a} ${b} ${a} | ${b} ${a} ${b} ${a}` },
+      ] };
+    }
+    if (tipo === "correr") return { nome: "ir mais depressa do que a batida", dica: "Quem corre costuma tocar assim que se lembra da nota. Ouve primeiro a batida e deixa-a mandar.", series: [
+      contar, uma(50, "Só o Si, para não teres de pensar na corda. Espera por cada batida."),
+      { id: "m-espera", curto: "Esperar", titulo: "Esperar com a corda a soar", texto: "Tocas e esperas. Conta em voz alta enquanto a corda soa.", bpm: 60, pauta: "2:2 2:2 | 2:4 | 2:2 2:2 | 2:4" },
+    ] };
+    if (tipo === "tarde") return { nome: "chegar depois da batida", dica: "Quem chega tarde costuma começar a procurar a corda só quando ouve a batida. Põe lá o dedo antes.", series: [
+      uma(45, "Só o Si, muito devagar. Deixa o dedo já pousado na corda à espera da batida."),
+      { id: "m-prepara", curto: "Preparar", titulo: "Preparar a corda seguinte", texto: "Enquanto uma corda soa, o dedo vai para a próxima.", bpm: 50, pauta: quatro("1:2 2:2") },
+      { id: "m-mudar", curto: "Mudar a tempo", titulo: "Mudar de corda a tempo", texto: "Dois toques em cada corda. Prepara a mudança no segundo.", bpm: 50, pauta: "1 1 2 2 | 3 3 2 2 | 1 1 2 2 | 3 3 2 2" },
+    ] };
+    return { nome: "tocar fora da batida", dica: "Primeiro sente a batida no corpo, sem guitarra. Só depois se junta a corda.", series: [
+      contar, uma(50, "Só o Si. Um toque de cada vez que ouves a batida."), { ...AULA2[2], id: "m-no1", bpm: 50 },
+    ] };
+  }
+
+  return { AULA1, AULA2, AULA3, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, precisas, aquecer, troca, anotar, enganosAntigos, maisComum, treino };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;
