@@ -717,6 +717,7 @@ const AULAS = {
       <li><b>Pousa os outros dedos:</b> encosta de leve o indicador (i), o médio (m) e o anelar (a) nas cordas 3, 2 e 1, sem puxar. Ajudam a mão a não abanar.</li>
       <li><b>Polegar à frente:</b> o polegar (p) fica um pouco mais para o lado do braço do que o indicador, para não baterem um no outro.</li>
       <li><b>Movimento:</b> empurra a corda para baixo com a lateral da ponta do polegar, mantendo-o esticado e sem força a mais.</li>
+      <li><b>Com a batida:</b> antes de tocares a tempo, bates primeiro na perna sem guitarra. Se fugires à batida enquanto tocas, a app manda-te largar as cordas e bater na perna antes de tentares outra vez.</li>
       <li>Se ainda não sabes os nomes destas três cordas (4.ª Ré, 5.ª Lá, 6.ª Mi grave), podes fazer a parte 2 do teste na <a href="#aula0">Aula 0</a>, ou aprender já aqui a tocar.</li></ol></section>`,
     videos: [],
     nota: "As três cordas grossas são a 4.ª (Ré), a 5.ª (Lá) e a 6.ª (Mi grave). Na pauta têm uma risca verde por cima e a letra p.",
@@ -732,7 +733,8 @@ const AULAS = {
       <ol class="pilha">
       <li>Na pauta, cada nota diz a letra do dedo (p, i, m ou a). As cordas grossas têm uma risca verde em cima.</li>
       <li><b>O anelar (a)</b> entra a meio desta aula, na 1.ª corda. É o dedo menos habituado a mexer sozinho, por isso vai devagar.</li>
-      <li><b>Deixa tudo soar:</b> não abafes uma corda quando tocas a seguinte.</li></ol></section>`,
+      <li><b>Deixa tudo soar:</b> não abafes uma corda quando tocas a seguinte.</li>
+      <li><b>Ritmo:</b> tal como nas aulas anteriores, se fugires à batida a app manda-te bater na perna antes de voltares ao compasso.</li></ol></section>`,
     videos: [],
     nota: "Há duas cordas chamadas Mi: a 6.ª é o Mi grave (p) e a 1.ª é o Mi agudo (a).",
     pergunta: "A mão ficou quieta por cima das cordas, sem saltar?",
@@ -982,12 +984,12 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       if (calados >= SEM_SOM) { fim({ calado: true, desde: compasso(e) - SEM_SOM + 1 }); return true; }
       const aTempo = notas.filter(x => doCompasso.some(t => Math.abs(t - x.t) < perto)).length;
       if (aTempo < notas.length / 2 && doCompasso.length - aTempo >= 2) { // ouvi-as, mas longe da batida
-        repetir(compasso(e), "Tocaste fora da batida: um toque de cada vez que a ouves.", "duvida", "Fora da batida", "fora");
+        repetir(compasso(e), "Tocaste fora da batida: um toque de cada vez que a ouves.", "duvida", "Fora da batida", "fora", true);
         return true;
       }
       // o som nunca chega ao micro antes da batida: um atraso negativo é de quem entrou a meio caminho, e não do aparelho
       if (atrasoCerto === null && r.atraso < -0.1) {
-        repetir(compasso(e), "Tocaste fora da batida: um toque de cada vez que a ouves.", "duvida", "Fora da batida", "fora");
+        repetir(compasso(e), "Tocaste fora da batida: um toque de cada vez que a ouves.", "duvida", "Fora da batida", "fora", true);
         return true;
       }
       if (atrasoCerto === null && toques.length >= 4) atrasoCerto = dados.atraso = r.atraso;
@@ -1083,12 +1085,13 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
       : `<p class="nota">Este aparelho não tem uma voz em português, por isso não te consigo dizer ${oQue} em voz alta.</p>`;
   };
   const verOpcaoVoz = () => {
-    const c = $("#opcaoVoz");
+    const c = $("#opcaoVoz"), s = SERIES[serie];
     if (!c) return;
-    c.innerHTML = opcaoVoz(comEsquerda(SERIES[serie]));
+    c.innerHTML = opcaoVoz(comEsquerda(s));
     if (!$("#voz")) return;
     $("#voz").onchange = e => { dados.voz = e.target.checked; guardar(); if (!dados.voz) Voz.calar(); };
-    $("#provarVoz").onclick = () => { if (!escuta && !banda) { Voz.calar(); Voz.dizer("Toca o Sol. Agora o Si."); } }; // a tocar, estragava a contagem
+    const frase = s.dedo === "p" ? "Toca o Mi grave. Agora o Lá." : s.dedo === "pima" ? "Toca o Mi grave. Agora o Sol." : comEsquerda(s) ? "Toca o Lá. Agora o Si." : "Toca o Sol. Agora o Si.";
+    $("#provarVoz").onclick = () => { if (!escuta && !banda) { Voz.calar(); Voz.dizer(frase); } }; // a tocar, estragava a contagem
   };
   /* Que dedo vai para onde, só das notas desta série */
   const ondeCarregar = s => {
@@ -1173,8 +1176,9 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     }
     if (proxima) {
       ir(serie + 1, sozinha);
-      const texto = `${extra} A seguir: ${proxima.titulo}. ${semGuitarra ? "Vai buscar a guitarra." : "Descansa a mão."}${jaChega() ? ` Já treinaste ${Math.round(dados.treino.s / 60)} minutos hoje, por isso podes parar quando quiseres.` : ""}`;
-      if (sozinha) seguir(semGuitarra ? 20 : 10, "Série passada", texto); else { dizer("Série passada", texto); sinal("certo", "Passaste"); }
+      const vaiPousar = !!proxima.contar;
+      const texto = `${extra} A seguir: ${proxima.titulo}. ${semGuitarra ? "Vai buscar a guitarra." : vaiPousar ? "Pousa a guitarra." : "Descansa a mão."}${jaChega() ? ` Já treinaste ${Math.round(dados.treino.s / 60)} minutos hoje, por isso podes parar quando quiseres.` : ""}`;
+      if (sozinha) seguir(semGuitarra || vaiPousar ? 20 : 10, "Série passada", texto); else { dizer("Série passada", texto); sinal("certo", "Passaste"); }
     } else { desenhar(); dizer(A.feita || `${A.nome} feita`, `${extra} ${A.fim} <a href="#percurso">Voltar ao percurso</a>.`); sinal("certo", A.feita || "Aula feita"); }
     $("#ouvi").textContent = A.pergunta;
   };
@@ -1258,7 +1262,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
       }
       alvo = tom(s.proxima ? s.proxima(passo, alvo?.n) : s.ordem[passo % s.ordem.length]);
       marcar(s.semDica ? 0 : alvo, "alvo");
-      dizer(`Toca ${s.semDica ? alvo.nome : rotulo(alvo)}`, comDedo());
+      dizer(`Toca ${s.semDica ? (alvo.n === 6 ? "Mi grave" : alvo.nome) : rotulo(alvo)}`, comDedo());
     };
     const comDedo = () => esquerda ? `Mão esquerda: ${alvo.casa ? `${dedoDe(alvo)} na casa ${alvo.casa}` : "sem carregar"}. Mão direita: ${dedo % 2 ? "médio" : "indicador"}.`
       : s.dedo === "p" ? "Com o polegar (p)."
