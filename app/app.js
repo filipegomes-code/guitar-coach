@@ -35,8 +35,9 @@ const VAZIO = () => ({ postura: [], nomes: false, nomesFase: 0, feito: null, afi
 let dados = VAZIO();
 try { dados = { ...dados, ...JSON.parse(localStorage.getItem(CHAVE) || "{}") }; } catch {}
 dados.feito ||= { aula1: Aulas.daVersao1(dados.series), aula2: 0, aula3: 0 };
-if (dados.versao !== 2 && dados.versao !== 3) { dados.feito = Aulas.paraVersao2(dados.feito); dados.versao = 2; }
-if (dados.versao !== 3) { dados.feito = Aulas.paraVersao3(dados.feito); dados.versao = 3; }
+if (!(dados.versao >= 2)) { dados.feito = Aulas.paraVersao2(dados.feito); dados.versao = 2; }
+if (dados.versao < 3) { dados.feito = Aulas.paraVersao3(dados.feito); dados.versao = 3; }
+if (dados.versao < 4) { dados.feito = Aulas.paraVersao4(dados.feito); dados.versao = 4; }
 dados.enganos ||= Aulas.enganosAntigos(dados.cordas);
 dados.notas ||= {};
 const POR_FAZER = { aula1: 0, aula2: 0, aula3: 0, aula4: 0, aula5: 0, aula6: 0, aula7: 0, aula8: 0, aula9: 0 };
@@ -59,7 +60,7 @@ let aAnimar = false;
 }
 function desenharCorda(c) {
   const a = amplitude[c.n] * Math.sin(performance.now() / 18);
-  $("#c" + c.n).setAttribute("d", `M-900 ${c.y} H0 Q600 ${c.y + a * 2} 1200 ${c.y} H2700`);
+  $("#c" + c.n).setAttribute("d", `M-4000 ${c.y} H0 Q600 ${c.y + a * 2} 1200 ${c.y} H5200`);
 }
 function animar() {
   aAnimar = false;
@@ -87,6 +88,50 @@ function marcar(x, classe, errada, seguinte) {
   $("#pontos").innerHTML = (s !== c ? ponto(s, "segue") : "") + (e !== c ? ponto(e, "errada") : "") + ponto(c, classe);
 }
 /* Nas aulas da mão esquerda o palco mostra o começo do braço em vez da boca da guitarra */
+/* A tocar, tudo o que se lê tem de caber no ecrã sem descer: a frase, as cordas, as notas e o Parar.
+   As cordas ficam com o espaço que sobra. Se for pouco, aperta-se o resto; em último caso, a pauta anda sozinha com a música. */
+const ALTO = 300;
+let altoAgora = ALTO; // a meio da música as cordas só encolhem, e só se for preciso
+let falaMaior = 0; // a frase só faz crescer o seu espaço, para as cordas não saltarem quando ela muda
+function caber() {
+  const corpo = document.body, linha = $("#ligar")?.parentNode, pauta = $("#pauta");
+  if (!corpo.classList.contains("a-tocar") || !linha) return;
+  const palco = $("#palco"), fala = $("#fala"), cordas = $("#cordas");
+  const por = alto => { palco.style.setProperty("--alto", alto + "px"); cordas.setAttribute("preserveAspectRatio", `xMidYMid ${cordas.clientWidth > alto * 4 ? "meet" : "slice"}`); };
+  const sobra = () => {
+    fala.style.minHeight = "";
+    falaMaior = Math.max(falaMaior, fala.offsetHeight);
+    fala.style.minHeight = falaMaior + "px";
+    linha.style.position = "static"; // presa ao fundo do ecrã, dizia sempre que cabia
+    const usado = linha.getBoundingClientRect().bottom - palco.getBoundingClientRect().top - cordas.getBoundingClientRect().height;
+    linha.style.position = "";
+    return Math.floor(innerHeight - 8 - usado);
+  };
+  if (pauta) pauta.style.maxHeight = "";
+  let alto = sobra();
+  for (const [classe, chega] of [["aperta", 180], ["aperta-mais", 120]]) {
+    if (alto >= chega) break;
+    if (corpo.classList.contains(classe)) continue;
+    corpo.classList.add(classe); falaMaior = 0; alto = sobra();
+  }
+  const menor = corpo.classList.contains("aperta-mais") ? 96 : 120;
+  if (alto < menor && pauta) pauta.style.maxHeight = Math.max(56, pauta.offsetHeight - (menor - alto)) + "px";
+  altoAgora = Math.max(menor, Math.min(altoAgora, alto));
+  por(altoAgora);
+}
+function modoTocar(sim) {
+  document.body.classList.toggle("a-tocar", sim);
+  document.body.classList.remove("aperta", "aperta-mais");
+  falaMaior = 0; altoAgora = ALTO; $("#fala").style.minHeight = ""; $("#palco").style.removeProperty("--alto");
+  $("#cordas").setAttribute("preserveAspectRatio", "xMidYMid slice");
+  if ($("#pauta")) $("#pauta").style.maxHeight = "";
+  vigiaTamanho.disconnect();
+  if (!sim) return;
+  caber();
+  for (const x of [$("#fala"), ...($("#exercicio")?.children || [])]) vigiaTamanho.observe(x);
+}
+const vigiaTamanho = new ResizeObserver(() => caber());
+addEventListener("resize", () => { if (document.body.classList.contains("a-tocar")) modoTocar(true); });
 const verBraco = sim => $("#palco").classList.toggle("braco", sim);
 /* Antes de carregar em Começar, mostra no braço onde ficam as notas desta série (e deixa carregar para ouvir) */
 function mostrarAmostra(s) {
@@ -890,7 +935,7 @@ const ecras = {
       <div class="linha" id="apagar"><button class="bt leve">Apagar o progresso</button></div></section>`;
     $("#apagar button").onclick = () => {
       $("#apagar").innerHTML = `<span>Apagas tudo e voltas ao início. Não dá para recuperar.</span><button class="bt" id="sim">Apagar o progresso</button><button class="bt leve" id="nao">Cancelar</button>`;
-      $("#sim").onclick = () => { const m = dados.micro; dados = VAZIO(); dados.feito = { ...POR_FAZER }; dados.versao = 3; dados.enganos = []; dados.micro = m; guardar(); ecras.progresso(); };
+      $("#sim").onclick = () => { const m = dados.micro; dados = VAZIO(); dados.feito = { ...POR_FAZER }; dados.versao = 4; dados.enganos = []; dados.micro = m; guardar(); ecras.progresso(); };
       $("#nao").onclick = ecras.progresso;
     };
   },
@@ -1331,6 +1376,8 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
     caixas.forEach((c, i) => { c.classList.toggle("agora", i === n); c.classList.toggle("seguinte", i === seguinte); });
     if (n !== vistoN) {
       vistoN = n;
+      const linhaAgora = caixas[Math.max(n, primeira)].parentNode, folha = linhaAgora.parentNode;
+      if (folha.scrollHeight > folha.clientHeight + 4) folha.scrollTop = linhaAgora.offsetTop; // não cabia toda: segue a música
       if (n >= 0) { marcar(ev[n].som, "alvo", 0, ev[n + 1]?.som); if (modo === "ouvir") vibrar(ev[n].n); }
     }
     if (t > ini + batidas * tempo + 0.5) {
@@ -1503,7 +1550,8 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     } else { desenhar(); dizer(A.feita || `${A.nome} feita`, `${extra} ${A.fim} <a href="#percurso">Voltar ao percurso</a>.`); sinal("certo", A.feita || "Aula feita"); }
     $("#ouvi").textContent = A.pergunta;
   };
-  const botao = t => { const b = $("#ligar"); if (b) { b.textContent = t; b.parentNode.classList.toggle("fixos", t === "Parar"); } };
+  const botao = t => { const b = $("#ligar"); if (b) { b.textContent = t; b.parentNode.classList.toggle("fixos", t === "Parar"); }
+    const tocar = !!b && (t === "Parar" || t === "A ligar"); if (tocar !== document.body.classList.contains("a-tocar")) modoTocar(tocar); };
   const pronto = () => { botao("Começar"); mostrarAmostra(SERIES[serie]); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); if (!demoRaf) iniciarDemosAbafar(); };
   /* Sem auscultadores a app não ouve quem toca: só a própria pessoa sabe se tocou até ao fim */
   const confirmar = () => {
@@ -1732,6 +1780,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
 function abrir() {
   clearTimeout(relogioDemo); pararDemosAbafar();
   pararEscuta();
+  modoTocar(false);
   aoTocarCorda = null; marcar(0); verBraco(false); $("#botoesCordas").classList.remove("mudo");
   const id = ecras[location.hash.slice(1)] ? location.hash.slice(1) : "percurso";
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + (/^(aula|aquecer)/.test(id) ? "percurso" : id) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
