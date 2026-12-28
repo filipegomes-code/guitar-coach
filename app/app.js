@@ -546,7 +546,7 @@ const AULAS = {
       <li><b>Toca.</b> Quando aparecer "Toca!", dás um toque em cada batida, ao mesmo tempo que a ouves.</li>
       <li><b>Conta.</b> Enquanto tocas, os números 1, 2, 3, 4 acendem um a um. Di-los em voz alta, para não correres. Depois do 4 volta ao 1. Se os esconderes, vês se já contas sem ajuda.</li>
       <li><b>Deixa soar.</b> Cada retângulo é uma nota, e tocas uma vez no número que está por baixo do nome. Onde diz "soa" não tocas: continuas a contar e deixas a corda soar.</li>
-      <li><b>Repete.</b> Se falhares uma nota, a app para, diz o que ouviu e volta ao início desse grupo de quatro batidas. Se fores depressa demais, larga as cordas: bates primeiro na perna com a batida.</li></ol></section>`,
+      <li><b>Repete.</b> Se sair outra corda, a app diz o que ouviu e volta ao início desse grupo de quatro batidas. Se não ouvir uma nota, segue em frente, porque podes tê-la tocado bem. Se fores depressa demais, larga as cordas: bates primeiro na perna com a batida.</li></ol></section>`,
     videos: ["contar"],
     nota: "O som demora a chegar ao microfone, e cada aparelho tem o seu atraso. Por isso vejo se manténs o tempo certo entre as notas. Se tocares sempre um bocadinho tarde, não dou por isso.",
     pergunta: "Contaste em voz alta? Continuaste a alternar os dedos?",
@@ -577,13 +577,14 @@ const falar = texto => { if (dados.voz) Voz.dizer(texto.replace(/ \([^)]*\)/g, "
 /* modo: "ouvir" (a app toca tudo), "aprender" (o aluno toca, com micro, e um erro volta ao início do compasso),
    "avaliar" (o aluno toca até ao fim, com micro) ou "acompanhar" (o aluno toca, sem micro) */
 const TENTATIVAS = 3; // no mesmo compasso, antes de propor uma ajuda. Repete-se sempre até sair, sem parar
-const SEM_SOM = 4; // vezes seguidas sem ouvir nota nenhuma: já não está ninguém a tocar
+const SEM_SOM = 3; // compassos seguidos sem ouvir nota nenhuma: já não está ninguém a tocar
 /* aoFalhar(falhas seguidas, compasso) a cada engano, e com 0 falhas quando o compasso que custava já saiu. Devolve uma dica para juntar ao motivo. */
 async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
   const meu = ++pedido;
   banda = { parar() {} }; // o áudio pode demorar a acordar, e nesse tempo já se pode carregar em Parar
   await Micro.preparar();
   if (meu !== pedido) return null; // entretanto pararam, carregaram outra vez ou saíram do ecrã
+  if (dados.atraso < 0) dados.atraso = VAZIO().atraso; // de uma vez em que se tocou fora da batida
   const tempo = 60 / bpm, ev = Aulas.ler(s.pauta).map(e => ({ ...e, midi: corda(e.n).midi }));
   const batidas = ev.at(-1).inicio + ev.at(-1).dur, caixas = [...document.querySelectorAll("#pauta span")];
   const conta = [...document.querySelectorAll("#contagem b")], soltas = CORDAS.map(c => c.midi);
@@ -608,7 +609,8 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
     while (porDizer.length && agora > porDizer[0].limite) porDizer.shift(); // já não ia a tempo
     if (porDizer.length && agora >= porDizer[0].pedir() && !Voz.aFalar()) falar(porDizer.shift().texto);
   };
-  let t0, ini, base, primeira, porVer, toques, vistoB, vistoN, relogio, espera, falhas = 0, caladas = 0, atrasoCerto = null;
+  let t0, ini, base, primeira, porVer, toques, vistoB, vistoN, relogio, espera, falhas = 0, calados = 0, atrasoCerto = null;
+  const porOuvir = new Set(); // notas que passaram sem eu as ouvir
   const NOMES = { cedo: "cedo", tarde: "tarde", nada: "não ouvi", estranha: "não percebi", certo: "certo" };
   const pintar = (ate, final) => {
     const tocadas = ev.slice(primeira), passados = tocadas.filter(e => e.t + tempo * 0.5 + dados.atraso < ate);
@@ -656,8 +658,8 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
     Micro.calar(); Voz.calar();
     conta.forEach(c => c.className = ""); caixas.forEach(c => c.classList.remove("agora", "seguinte"));
     const dica = aoFalhar(++falhas, n);
-    caladas = toques.length ? 0 : caladas + 1;
-    if (caladas >= SEM_SOM) return fim({ calado: true });
+    // duas seguidas por causa do tempo: se calhar medi mal o atraso deste aparelho, por isso volto a medir
+    if (tipo === "duvida" && falhas % 2 === 0) { atrasoCerto = null; dados.atraso = VAZIO().atraso; }
     titulo("Quase"); const p = $("#fala p"); if (p) p.textContent = motivo + (perna ? " Larga as cordas: primeiro bates na perna." : "") + (dica ? " " + dica : "");
     sinal(tipo, texto); falar(motivo + (perna ? " Agora bate na perna e conta." : ""));
     espera = { ate: Micro.agora() + 2, n, motivo, perna };
@@ -680,32 +682,50 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
     conta.forEach((c, i) => c.className = i === b % 4 ? "on" : "");
     sinal(b < 4 ? "espera" : "toca", b < 4 ? "ouve" : "na perna", 0, b % 4 + 1);
   };
-  /* Vê as notas cuja hora já passou. Devolve true quando mandou repetir. */
+  /* Vê as notas cuja hora já passou. Devolve true quando mandou repetir ou parou.
+     Só se repete pelo que se ouviu. Uma nota que não se ouviu pode ter sido bem tocada, com as outras cordas a tapá-la: segue-se em frente. */
   const conferir = agora => {
     for (; porVer < ev.length; porVer++) {
       const e = ev[porVer], perto = tempo * 0.45;
       if (agora < e.t + dados.atraso + perto + 0.2) return false; // o detetor só diz a nota uma décima depois do toque
-      const naHora = toques.filter(q => Math.abs(q.t - dados.atraso - e.t) < perto);
+      // um toque a meio caminho, na corda da nota do lado, é essa nota fora de tempo e não uma corda errada nesta
+      const daVizinha = q => { const d = q.t - dados.atraso - e.t; return q.midi !== e.midi && Math.abs(d) > tempo * 0.3 && ev[porVer + Math.sign(d)]?.midi === q.midi; };
+      const naHora = toques.filter(q => Math.abs(q.t - dados.atraso - e.t) < perto && !daVizinha(q));
       const c = corda(e.n);
       const tapada = !naHora.length && Voz.falava(e.t + dados.atraso, 0); // a voz da app atrasou-se e falou por cima: a falha é minha
-      if (!tapada && !naHora.some(q => q.midi === e.midi) && !naHora.some(q => !soltas.includes(q.midi))) {
+      if (naHora.length || tapada) porOuvir.delete(porVer); else porOuvir.add(porVer);
+      if (naHora.length && !naHora.some(q => q.midi === e.midi) && !naHora.some(q => !soltas.includes(q.midi))) {
         pintar(agora);
         if (Aulas.aCorrer(ev.slice(primeira), toques, dados.atraso)) return correu(compasso(e));
-        const outra = naHora.length && CORDAS.find(x => x.midi === naHora[0].midi);
-        repetir(compasso(e), outra ? `Saiu ${rotulo(outra)} e era ${rotulo(c)}.` : `Não ouvi ${rotulo(c)}.`, outra ? "errado" : "duvida", outra ? `Saiu ${outra.nome}` : "Não ouvi");
+        const outra = CORDAS.find(x => x.midi === naHora[0].midi);
+        repetir(compasso(e), `Saiu ${rotulo(outra)} e era ${rotulo(c)}.`, "errado", `Saiu ${outra.nome}`);
         return true;
       }
       if (ev[porVer + 1] && compasso(ev[porVer + 1]) === compasso(e)) continue;
-      // fim do compasso: as cordas estão certas, falta ver se foi a tempo.
+      // fim do compasso: as cordas que ouvi estão certas, falta ver se foi a tempo.
       // O atraso do aparelho mede-se no primeiro compasso certo e não muda: daí em diante, o que sobra é de quem toca
       const r = pintar(agora);
       if (Aulas.aCorrer(ev.slice(primeira), toques, dados.atraso)) return correu(compasso(e));
+      const notas = ev.filter(x => compasso(x) === compasso(e));
+      const doCompasso = toques.map(q => q.t - dados.atraso).filter(t => t > notas[0].t - tempo / 2 && t < e.t + tempo * 0.7);
+      calados = doCompasso.length ? 0 : calados + 1;
+      if (calados >= SEM_SOM) { fim({ calado: true, desde: compasso(e) - SEM_SOM + 1 }); return true; }
+      const aTempo = notas.filter(x => doCompasso.some(t => Math.abs(t - x.t) < perto)).length;
+      if (aTempo < notas.length / 2 && doCompasso.length - aTempo >= 2) { // ouvi-as, mas longe da batida
+        repetir(compasso(e), "Tocaste fora da batida: um toque de cada vez que a ouves.", "duvida", "Fora da batida");
+        return true;
+      }
+      // o som nunca chega ao micro antes da batida: um atraso negativo é de quem entrou a meio caminho, e não do aparelho
+      if (atrasoCerto === null && r.atraso < -0.1) {
+        repetir(compasso(e), "Tocaste fora da batida: um toque de cada vez que a ouves.", "duvida", "Fora da batida");
+        return true;
+      }
       if (atrasoCerto === null && toques.length >= 4) atrasoCerto = dados.atraso = r.atraso;
       if (atrasoCerto !== null) {
-        const desvios = ev.filter(x => compasso(x) === compasso(e)).map(x => {
+        const desvios = notas.map(x => {
           const q = toques.filter(q => q.midi === x.midi).map(q => q.t - atrasoCerto - x.t);
           return q.sort((a, b) => Math.abs(a) - Math.abs(b))[0];
-        });
+        }).filter(d => Math.abs(d) < perto); // as que não ouvi não contam
         const cedo = desvios.filter(d => d < -Aulas.FOLGA).length, tarde = desvios.filter(d => d > Aulas.FOLGA).length;
         if (cedo + tarde > desvios.length / 2) {
           if (cedo > tarde) return correu(compasso(e));
@@ -742,7 +762,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       if (n >= 0) { marcar(ev[n].n, "alvo"); if (modo === "ouvir") vibrar(ev[n].n); }
     }
     if (t > ini + batidas * tempo + 0.5) {
-      if (modo === "aprender") { if (porVer < ev.length) return; guardar(); return fim({ chegou: true }); }
+      if (modo === "aprender") { if (porVer < ev.length) return; guardar(); return fim({ chegou: true, porOuvir: porOuvir.size }); }
       let r = null;
       if (modo === "avaliar") { const a = pintar(0, true); dados.atraso = a.atraso; guardar(); r = Aulas.resultado(a.estados); }
       fim(r);
@@ -792,7 +812,7 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
   };
   const desenhar = () => {
     const s = SERIES[serie];
-    const regra = s.livre || s.contar ? "" : s.melodia ? "Passas com três em cada quatro notas certas." : s.pauta ? "Se falhares, voltas ao início desse bocado e tentas outra vez." : `Passas com ${s.minimo} toques certos, se ${Aulas.PRECISA} dos últimos ${Aulas.JANELA} também o forem.`;
+    const regra = s.livre || s.contar ? "" : s.melodia ? "Passas com três em cada quatro notas certas, das que eu ouvir." : s.pauta ? "Se sair outra corda, voltas ao início desse bocado. Se eu não ouvir uma nota, segues em frente." : `Passas com ${s.minimo} toques certos, se ${Aulas.PRECISA} dos últimos ${Aulas.JANELA} também o forem.`;
     caixa.innerHTML = `<h2>${s.titulo}</h2>
       <ol class="series">${SERIES.map((x, i) => `<li><button data-s="${i}" ${i > dados.feito[id] ? "disabled" : ""} ${i === serie ? "aria-current=true" : ""}>${x.curto}${x.extra ? " (extra)" : ""}</button></li>`).join("")}</ol>
       ${!aberta ? `<p>Primeiro acaba a ${!aula0Feita() ? "Aula 0: assinala a postura e aprende os nomes das três cordas finas" : AULAS[A.antes].nome}.</p><a class="bt" href="#${!aula0Feita() ? "aula0" : A.antes}">Abrir a ${!aula0Feita() ? "Aula 0" : AULAS[A.antes].nome}</a>`
@@ -960,12 +980,12 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
       const minha = escuta, p = await tocarPauta(s, s.bpm * devagar, s.melodia ? "avaliar" : "aprender", q => {
         if (escuta !== minha) return;
         if (q.calado) {
-          pararEscuta(); $("#ouvi").textContent = "";
-          dizer("Não te estou a ouvir", "Parei porque não ouvi nenhuma nota. Quando carregares em Começar, continuas no mesmo sítio.");
+          desde = q.desde; pararEscuta(); $("#ouvi").textContent = "";
+          dizer("Não te estou a ouvir", "Parei porque há 12 batidas que não ouço nada. Se estavas a tocar, chega o aparelho à guitarra. Quando carregares em Começar, continuas no mesmo sítio.");
           return falar("Não te estou a ouvir.");
         }
         if (q.chegou) {
-          passar(repetidas ? `Chegaste ao fim. Repetiste ${repetidas === 1 ? "uma vez" : repetidas + " vezes"}, e é assim que se aprende.` : "Tudo certo à primeira.");
+          passar((repetidas ? `Chegaste ao fim. Repetiste ${repetidas === 1 ? "uma vez" : repetidas + " vezes"}, e é assim que se aprende.` : q.porOuvir ? "Chegaste ao fim." : "Tudo certo à primeira.") + (q.porOuvir ? ` Não ouvi ${q.porOuvir === 1 ? "uma nota" : q.porOuvir + " notas"}, por isso não sei se ${q.porOuvir === 1 ? "saiu" : "saíram"} bem.` : ""));
           return falar("Passaste.");
         }
         const detalhe = [[q.cedo, "cedo"], [q.tarde, "tarde"], [q.corda, "noutra corda"], [q.nada, "que não ouvi"]].filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(", ");

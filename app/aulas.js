@@ -64,10 +64,10 @@ const Aulas = (() => {
     const adiantado = e.at(-1).t - (q.at(-1).t - atraso); // tremer um pouco não é correr
     return adiantado > FOLGA && razao(0, q.length - 1) < 0.87 && curtos >= 2;
   }
-  /* Uma nota que não é de nenhuma corda solta não conta, nem a favor nem contra. */
+  /* Uma nota que não é de nenhuma corda solta, ou que não se ouviu, não conta, nem a favor nem contra. */
   function resultado(estados) {
     const conta = t => estados.filter(e => e.tipo === t).length;
-    const total = estados.length - conta("estranha"), certas = conta("certo");
+    const total = estados.length - conta("estranha") - conta("nada"), certas = conta("certo");
     return { certas, total, cedo: conta("cedo"), tarde: conta("tarde"), corda: conta("corda"), nada: conta("nada"),
       passou: total >= estados.length / 2 && certas >= total * 0.75 };
   }
