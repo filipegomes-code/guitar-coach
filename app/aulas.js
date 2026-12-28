@@ -138,11 +138,14 @@ const Aulas = (() => {
      As músicas são tradicionais, menos o Hino da Alegria, que é de Beethoven, e estão simplificadas para só usarem notas já aprendidas. */
   const metade = pauta => pauta.split("|").slice(0, 4).join("|");
   const CORDEIRO = "2 3-2 3 3-2 | 2 2 2:2 | 3-2 3-2 3-2:2 | 2 2 2:2 | 2 3-2 3 3-2 | 2 2 2 2 | 3-2 3-2 2 3-2 | 3:4";
+  const MUITAS = [4, 4, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]; // 24 toques em cada nota: a mão só decora com repetição
   const AULA6 = [
     { id: "som-la", curto: "Primeiro som", titulo: "Experimentar a mão esquerda", texto: "Põe a ponta do dedo médio na 3.ª corda, casa 2, encostada ao ferro, e toca algumas vezes. Aqui não há certo nem errado: procura um som limpo, sem zumbir.", livre: true, minimo: 6, ordem: ["3-2"], dicaLivre: "Carrega na 3.ª corda, casa 2, com o dedo médio, encostado ao ferro." },
     { id: "la", curto: "Lá", titulo: "Só o Lá", texto: "Agora a sério: carrega na 3.ª corda, casa 2, e tira o Lá limpo. Tem o mesmo nome da 5.ª corda, mas este é mais agudo.", minimo: 12, ordem: ["3-2"] },
     { id: "sol-la", curto: "Sol e Lá", titulo: "Pôr e tirar o dedo", texto: "Sempre na 3.ª corda. Sem dedo é Sol, com o dedo é Lá.", minimo: 24, ordem: grupos([3, "3-2"], [4, 2, 2, 1, 1, 1, 1]) },
+    { id: "sol-la-mais", curto: "Sol e Lá, mais vezes", titulo: "Pôr e tirar o dedo, muitas vezes", texto: "O mesmo, durante mais tempo, para a mão decorar o caminho. Acaba a trocar em todos os toques. Vai devagar e levanta pouco o dedo.", minimo: 48, ordem: grupos([3, "3-2"], MUITAS) },
     { id: "si-la", curto: "Si e Lá", titulo: "Mudar de corda com o dedo", texto: "Sem batida: alternas entre o Si (2.ª solta) e o Lá (3.ª, casa 2). É o passo que mais aparece na música.", minimo: 16, ordem: grupos([2, "3-2"], [4, 2, 1, 1]) },
+    { id: "si-la-mais", curto: "Si e Lá, mais vezes", titulo: "Mudar de corda, muitas vezes", texto: "O mesmo, durante mais tempo. Quando tocas o Si, deixa o dedo esquerdo perto da casa 2, pronto para voltar ao Lá.", minimo: 48, ordem: grupos([2, "3-2"], MUITAS) },
     { id: "la-batida", curto: "Com a batida", titulo: "Sol e Lá com a batida", texto: "Dois toques em cada nota, devagar. Muda o dedo logo a seguir ao segundo toque.", bpm: 50, pauta: "3 3 3-2 3-2 | 3 3 3-2 3-2 | 3 3 3-2 3-2 | 3-2 3-2 3:2" },
     { id: "si-la-sol", curto: "Si, Lá, Sol", titulo: "Descer do Si ao Sol", texto: "São as três notas da música que vem a seguir.", bpm: 50, pauta: "2 2 3-2 3-2 | 3:4 | 2 2 3-2 3-2 | 3:4 | 2 3-2 3:2 | 3 3-2 2:2" },
     { id: "cordeiro-1", curto: "Primeira metade", titulo: "A Maria tinha um cordeirinho, primeira metade", texto: "É a canção infantil americana \"Mary Had a Little Lamb\", só com Si, Lá e Sol.", bpm: 50, pauta: metade(CORDEIRO) },
@@ -197,6 +200,11 @@ const Aulas = (() => {
     aula7: MAPA3.aula5[Math.min(feito.aula5 || 0, MAPA3.aula5.length - 1)],
     aula8: MAPA3.aula6[Math.min(feito.aula6 || 0, MAPA3.aula6.length - 1)],
   });
+
+  /* Na versão 4, a Aula 6 ganhou as versões compridas de Sol e Lá (a 4.ª série) e de Si e Lá (a 6.ª).
+     Quem ia a meio encontra-as a seguir; quem já ia mais à frente não volta atrás. */
+  const MAPA4 = [0, 1, 2, 3, 5, 7, 8, 9, 10];
+  const paraVersao4 = feito => ({ ...feito, aula6: MAPA4[Math.min(feito.aula6 || 0, MAPA4.length - 1)] });
 
   /* Aquecimento: das séries já passadas, a que custou mais; sem falhas, a última. */
   function aquecer(aulas, feito, falhas) {
@@ -288,6 +296,6 @@ const Aulas = (() => {
     });
   }
 
-  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, qual, JANELA, PRECISA, FOLGA, ler, abafar, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
+  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, qual, JANELA, PRECISA, FOLGA, ler, abafar, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, paraVersao4, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;
