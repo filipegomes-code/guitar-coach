@@ -1087,7 +1087,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
   banda = { parar() {} }; // o áudio pode demorar a acordar, e nesse tempo já se pode carregar em Parar
   await Micro.preparar();
   if (meu !== pedido) return null; // entretanto pararam, carregaram outra vez ou saíram do ecrã
-  if (dados.atraso < 0) dados.atraso = VAZIO().atraso; // de uma vez em que se tocou fora da batida
+  if (!(dados.atraso >= 0 && dados.atraso <= 0.5)) dados.atraso = VAZIO().atraso; // valor fora do normal (ex. fora da batida)
   const tempo = 60 / bpm, ev = Aulas.ler(s.pauta).map(e => ({ ...e, som: tom(e), midi: tom(e).midi }));
   const batidas = ev.at(-1).inicio + ev.at(-1).dur, caixas = [...document.querySelectorAll("#pauta span")];
   const conta = [...document.querySelectorAll("#contagem b")], sei = conhecidas(s), notasQueSei = sei.map(c => c.midi);
@@ -1105,8 +1105,14 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       falar(`${motivo ? "Outra vez, no" : "Começa no"} ${nomeFala(ev[primeira].som)}`);
       porDizer.push({ texto: "Prepara", pedir: () => t0 + Math.min(3 * tempo - 0.15, 4 * tempo - Voz.demora("Prepara") - 0.2), limite: t0 + 3.3 * tempo });
     }
+    const soBaixos = s.dedo === "pim" || s.dedo === "pima"; // nos arpejos i/m/a ficam fixos: a voz só avisa quando muda o baixo, senão fala em todas as batidas
+    let baixoAnterior = ev[primeira]?.n >= 4 ? ev[primeira].midi : 0;
     ev.forEach((e, i) => {
-      if (i < primeira || (i === primeira ? modo !== "ouvir" : e.midi === ev[i - 1].midi)) return;
+      if (i < primeira) return;
+      if (soBaixos) {
+        if (e.n < 4 || (i === primeira && modo !== "ouvir") || e.midi === baixoAnterior) return;
+        baixoAnterior = e.midi;
+      } else if (i === primeira ? modo !== "ouvir" : e.midi === ev[i - 1].midi) return;
       const texto = nomeFala(e.som); // acaba dois décimos antes da batida, para a nota entrar limpa
       porDizer.push({
         texto,
@@ -1684,7 +1690,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
       const det = new Som.DetetorDeNotas(sr, o => { if (escuta) nota(o, inicio + o.instante); });
       aoTocarCorda = c => { if (banda) return; vibrar(c.n); Micro.tocar(c.freq); det.limpar(); };
       // o detetor conta amostras; aqui passa-se isso para o relógio do áudio
-      return (x, fim) => { inicio = fim - (det.total + x.length) / sr; det.receber(x); };
+      return (x, fim) => { inicio = fim - (det.total + x.length) / sr; det.receber(x, Voz.falava(fim, dados.atraso)); };
     }, () => { somarTreino(); atalho(); aoTocarCorda = null; marcar(0); pronto(); verRecomecar(); });
     if (!ligou || !escuta) return;
     desdeQuando = Date.now();
