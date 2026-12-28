@@ -81,6 +81,7 @@ nav a[aria-current]{background:var(--abeto);color:var(--pau);font-weight:600}
 .passos-nota button small{display:block;font-size:12px;font-weight:500;color:var(--suave)}
 .passos-nota span{color:var(--suave);font-weight:700}
 .esquema{display:block;width:100%;max-width:440px;height:auto}
+.link{width:100%;max-width:440px;min-height:44px;padding:8px 12px;border:1.5px solid var(--linha);border-radius:10px;font:inherit;font-size:14px;color:var(--suave)}
 .demo-abafar{display:grid;gap:10px}
 .demo-passos{display:flex;flex-wrap:wrap;gap:6px}
 .demo-passos button{cursor:pointer;font-family:inherit;min-height:40px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#fff;color:var(--suave);border:1.5px solid var(--linha);transition:background .18s,color .18s,border-color .18s}

@@ -48,6 +48,20 @@ const POR_FAZER = { aula1: 0, aula2: 0, aula3: 0, aula4: 0, aula5: 0, aula6: 0, 
 dados.feito = { ...POR_FAZER, ...dados.feito };
 const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch {} };
 
+/* Cada browser tem os seus dados. Para mudar de browser, o progresso vai num link, na parte que nunca é enviada ao servidor. */
+const paraLink = () => location.href.split("#")[0] + "#trazer=" + btoa(encodeURIComponent(JSON.stringify({ ...dados, micro: "", atraso: VAZIO().atraso }))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function doLink(hash) {
+  try {
+    const d = JSON.parse(decodeURIComponent(atob(hash.slice("#trazer=".length).replace(/-/g, "+").replace(/_/g, "/"))));
+    // qualquer pessoa pode fazer um link: só entra o que tem a forma certa e nenhum texto pode trazer HTML
+    const limpo = x => typeof x === "string" ? !/[<>&"'`]/.test(x) : x && typeof x === "object" ? Object.entries(x).every(([k, v]) => limpo(k) && limpo(v)) : true;
+    const v = VAZIO(), tipo = x => Array.isArray(x) ? "lista" : typeof x;
+    if (!(d.versao >= 2) || !limpo(d) || !d.feito || !Object.values(d.feito).every(Number.isInteger)) return null;
+    if (Object.keys(v).some(k => k !== "feito" && k in d && (d[k] === null || tipo(d[k]) !== tipo(v[k])))) return null;
+    return d;
+  } catch { return null; }
+}
+
 /* ---------- Palco: as seis cordas ---------- */
 const NS = "http://www.w3.org/2000/svg";
 const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -982,7 +996,16 @@ const ecras = {
       <ol class="passos">${cartaoMedida()}</ol>
       <p>${Object.entries(AULAS).map(([id, a]) => `${a.nome}: ${Math.min(dados.feito[id], Aulas.precisas(a.series))} de ${Aulas.precisas(a.series)} séries passadas.`).join(" ")} ${dados.dias.length ? `Treinaste em ${dados.dias.length} ${dados.dias.length === 1 ? "dia" : "dias"}.` : ""}</p></section>
       <section class="pilha"><h2>Os teus dados</h2><p>Ficam só neste browser, neste aparelho. O som do microfone é analisado na hora e nunca é gravado.</p>
+      <h3>Vais mudar de browser?</h3><p>O progresso não passa sozinho. Copia este link e abre-o no outro browser.</p>
+      <div class="linha"><button class="bt" id="levar">Copiar o link</button></div><div id="oLink"></div>
       <div class="linha" id="apagar"><button class="bt leve">Apagar o progresso</button></div></section>`;
+    $("#levar").onclick = async () => {
+      const link = paraLink();
+      $("#oLink").innerHTML = `<input class="link" readonly aria-label="Link com o teu progresso" value="${link}"><p class="nota" role="status"></p>`;
+      const campo = $("#oLink input"); campo.onclick = () => campo.select(); campo.select();
+      const copiou = await navigator.clipboard.writeText(link).then(() => true, () => false);
+      const diz = $("#oLink p"); if (diz) diz.textContent = copiou ? "Copiado. Cola-o na barra de endereço do outro browser." : "Copia o link daqui de cima e cola-o na barra de endereço do outro browser.";
+    };
     $("#apagar button").onclick = () => {
       $("#apagar").innerHTML = `<span>Apagas tudo e voltas ao início. Não dá para recuperar.</span><button class="bt" id="sim">Apagar o progresso</button><button class="bt leve" id="nao">Cancelar</button>`;
       $("#sim").onclick = () => { const m = dados.micro; dados = VAZIO(); dados.feito = { ...POR_FAZER }; dados.versao = 4; dados.enganos = []; dados.micro = m; guardar(); ecras.progresso(); };
@@ -1851,6 +1874,18 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
   desenhar();
 }
 
+/* Chegou por um link com o progresso de outro browser */
+function trazer(d) {
+  const passadas = x => Object.values(x.feito).reduce((a, n) => a + n, 0), tenho = passadas(dados);
+  if (!d) dizer("Este link não está completo", "Volta ao outro browser, abre Progresso e copia o link outra vez.");
+  else dizer("Trazer o teu progresso?", `O link traz ${passadas(d)} séries passadas.${tenho ? ` Neste browser tens ${tenho}, e ficam substituídas.` : ""}`);
+  vista.innerHTML = `<section class="pilha"><div class="linha">${d ? `<button class="bt" id="simTrazer">Trazer o progresso</button>` : ""}<a class="bt leve" href="#percurso">${d ? "Não, deixar como está" : "Ir para o percurso"}</a></div></section>`;
+  if (d) $("#simTrazer").onclick = () => {
+    try { localStorage.setItem(CHAVE, JSON.stringify(d)); } catch { return dizer("Não consegui guardar", "Este browser não me deixa guardar dados. Vê se estás numa janela privada."); }
+    history.replaceState(null, "", "#percurso"); location.reload();
+  };
+}
+
 function abrir() {
   clearTimeout(relogioDemo); pararDemosAbafar();
   pararEscuta();
@@ -1858,7 +1893,7 @@ function abrir() {
   aoTocarCorda = null; marcar(0); verBraco(false); $("#botoesCordas").classList.remove("mudo");
   const id = ecras[location.hash.slice(1)] ? location.hash.slice(1) : "percurso";
   document.querySelectorAll("nav a").forEach(a => a.hash === "#" + (/^(aula|aquecer)/.test(id) ? "percurso" : id) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  ecras[id]();
+  if (location.hash.startsWith("#trazer=")) trazer(doLink(location.hash)); else ecras[id]();
   if (id === "afinador" && porAbrir) aoTocarCorda(porAbrir);
   porAbrir = null;
   scrollTo(0, 0);
