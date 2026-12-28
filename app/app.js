@@ -138,6 +138,11 @@ async function ouvir(aoReceber, aoParar) {
     document.body.classList.add("a-ouvir");
     manterLuz(true);
     $("#palco").scrollIntoView();
+    // o clique no botão ouve-se no micro e contava como nota: só se começa a ouvir um segundo depois
+    if ($("#ouvi")) { sinal("espera", "prepara", 0, 1); $("#ouvi").textContent = "Prepara-te."; }
+    await new Promise(r => setTimeout(r, 1000));
+    if (meu !== pedido) { if ($("#ouvi")?.textContent === "Prepara-te.") $("#ouvi").textContent = ""; return; }
+    sinal(); visto = performance.now();
     processar = aoReceber(sr);
     const l = await Micro.micros(), s = $("#micros");
     if (s && l.length > 1) {
