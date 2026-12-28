@@ -388,6 +388,25 @@ const DEMOS_ABAFAR = {
     aria: "Animação de como parar a 2.ª corda com um dedo da mão direita antes de tocar a 3.ª.",
   },
 };
+/* Porque é que às vezes zumbe: a unha a tocar numa corda que ainda vibra. Com a polpa, a corda para calada. */
+const dedoDeLado = `<path d="M-84 -19H-10Q15 -19 15 0Q15 19 -10 19H-84Z" fill="#e3b795" stroke="#2b0f1c" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M-26 -19Q2 -22 23 -7" fill="none" stroke="#2b0f1c" stroke-width="8" stroke-linecap="round"/><path d="M-26 -19Q2 -22 23 -7" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>`;
+const desenhoEncostar = `<svg class="esquema" viewBox="0 0 420 172" role="img" aria-label="Duas maneiras de encostar o dedo à corda, vistas de lado: com a polpa, a parte mole, a corda cala-se; com a unha, a corda zumbe.">
+  <rect x="2" y="2" width="204" height="168" rx="12" fill="#fff"/><rect x="214" y="2" width="204" height="168" rx="12" fill="#fff"/>
+  <g transform="translate(112 66) rotate(8)">${dedoDeLado}</g>
+  <circle cx="102" cy="94" r="8" fill="#0b6b5d"/>
+  <g transform="translate(312 66) rotate(72)">${dedoDeLado}</g>
+  <circle cx="327" cy="95" r="8" fill="#c4243b"/>
+  <g fill="none" stroke="#c4243b" stroke-width="2.5" stroke-linecap="round"><path d="M342 86Q349 95 342 104"/><path d="M351 81Q361 95 351 109"/><path d="M312 104Q308 100 308 96"/></g>
+  <g text-anchor="middle" fill="#2b0f1c"><text x="104" y="134" font-size="15" font-weight="700">Com a polpa</text><text x="104" y="154" font-size="13">a parte mole: cala-se</text>
+  <text x="316" y="134" font-size="15" font-weight="700">Com a unha</text><text x="316" y="154" font-size="13">zumbe</text></g></svg>`;
+const comoEncostar = `<h3>Como encostar sem zumbir</h3>
+    ${desenhoEncostar}
+    <ol class="pilha">
+    <li><b>Não carregas para baixo nem puxas para cima.</b> O dedo volta à corda, toca-lhe de leve e fica parado.</li>
+    <li><b>Encosta a polpa, não a unha.</b> Se a unha toca na corda enquanto ela vibra, ouves um zumbido. Deita um pouco mais o dedo.</li>
+    <li><b>Encosta de uma vez</b> e espera que o som pare. Se mal lhe tocas, ou tiras logo o dedo, a corda pode continuar a vibrar.</li></ol>
+    <p>Para treinar: toca a corda, conta até 2 e encosta. Repete até só ouvires silêncio.</p>`;
 function demoAbafar(tipo) {
   const d = DEMOS_ABAFAR[tipo], cima = d.a.y < d.b.y ? d.a : d.b, baixo = d.a.y < d.b.y ? d.b : d.a;
   return `<div class="demo-abafar" data-demo-abafar="${tipo}">
@@ -421,6 +440,7 @@ function demoAbafar(tipo) {
       <button type="button" class="bt" data-demo-play="limpo">Ver e ouvir (a abafar)</button>
       <button type="button" class="bt leve" data-demo-play="sujo">Ouvir sem abafar</button>
     </div>
+    ${comoEncostar}
   </div>`;
 }
 
