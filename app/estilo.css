@@ -249,6 +249,7 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
 .a-tocar #exercicio>h2,.a-tocar #exercicio>.series,.a-tocar #exercicio>p:not(#ouvi):not(#fraco){display:none}
 .a-tocar #ouvi{font-size:18px;color:var(--pau);min-height:28px;max-width:none}
 .a-tocar #ligar{flex:1 1 140px;max-width:420px}
+@media(max-width:699px){.a-tocar #ligar{flex-basis:70px}.a-tocar .linha.fixos{gap:8px}.a-tocar .linha.fixos .bt{padding:0 9px}}
 .a-tocar #ligar~a,.a-tocar #exemplo,.a-tocar #atalho~#recomecar{display:none}
 .a-tocar #fala{min-height:0;padding-bottom:12px}.a-tocar .braco #fala{padding-bottom:26px}
 .a-tocar #botoesCordas button{height:min(40px,calc(var(--alto)/6 - 4px))}

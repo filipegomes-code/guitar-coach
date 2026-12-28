@@ -104,7 +104,7 @@ const Aulas = (() => {
   const AULA3 = [
     { id: "facil", curto: "Versão fácil", titulo: "A versão fácil", texto: "Dois toques em cada corda, devagar.", bpm: 50, pauta: "1 1 2 2 | 3 3 2 2 | 1 1 2 2 | 3:2 2:2" },
     { id: "metade", curto: "Primeira metade", titulo: "A primeira metade", texto: "Agora mudas de corda em quase todas as batidas, sempre para a do lado. Continua devagar.", bpm: 50, pauta: PARTE.split("|").slice(0, 4).join("|") },
-    { id: "inteira", curto: "Inteira", titulo: "A música inteira", texto: "Um bocadinho mais depressa. A última nota fica a soar quatro batidas.", bpm: 60, pauta: PARTE },
+    { id: "inteira", curto: "Inteira", titulo: "A música inteira", texto: "Um bocadinho mais depressa. A última nota fica a soar quatro batidas.", bpm: 60, depressa: true, pauta: PARTE },
     { id: "melodia", curto: "Com a melodia", titulo: "Tu e a melodia", texto: "Tocas a mesma parte e a app toca a melodia por cima.", bpm: 60, pauta: PARTE, melodia: MELODIA, extra: true },
   ];
 
@@ -130,7 +130,7 @@ const Aulas = (() => {
     { id: "arpejo-dois-baixos", curto: "Dois baixos", titulo: "Alternar 6.ª e 5.ª", texto: "Com a batida, devagar. O polegar muda entre 6.ª (Mi grave) e 5.ª (Lá); indicador e médio ficam sempre no Sol e no Si.", dedo: "pim", bpm: 50, pauta: "6 3 2 3 | 6 3 2 3 | 5 3 2 3 | 5 3 2 3" },
     { id: "arpejo-baixos", curto: "Três baixos", titulo: "O baixo muda, os dedos ficam", texto: "Agora entra também a 4.ª corda (Ré). Indicador e médio continuam sempre no Sol e no Si.", dedo: "pim", bpm: 50, pauta: "6 3 2 3 | 5 3 2 3 | 4 3 2 3 | 5 3 2 3 | 6 3 2 3 | 5 3 2 3 | 4 3 2 3 | 6:4" },
     { id: "arpejo-contrario", curto: "Ao contrário", titulo: "Primeiro o médio, depois o indicador", texto: "Mesma ideia, mas começas pelo Si (m) e desces para o Sol (i): p, m, i, m.", dedo: "pim", bpm: 50, pauta: "6 2 3 2 | 5 2 3 2 | 4 2 3 2 | 6:4" },
-    { id: "estudo-arpejo", curto: "Estudo de arpejo", titulo: "O teu primeiro estudo de arpejo", texto: "Junta os dois desenhos, um bocadinho mais depressa. Deixa cada baixo soar enquanto as cordas finas respondem.", dedo: "pim", bpm: 60, pauta: "6 3 2 3 | 6 2 3 2 | 5 3 2 3 | 5 2 3 2 | 4 3 2 3 | 5 2 3 2 | 6 3 2 3 | 6:4" },
+    { id: "estudo-arpejo", curto: "Estudo de arpejo", titulo: "O teu primeiro estudo de arpejo", texto: "Junta os dois desenhos, um bocadinho mais depressa. Deixa cada baixo soar enquanto as cordas finas respondem.", dedo: "pim", bpm: 60, depressa: true, pauta: "6 3 2 3 | 6 2 3 2 | 5 3 2 3 | 5 2 3 2 | 4 3 2 3 | 5 2 3 2 | 6 3 2 3 | 6:4" },
   ];
 
   /* ---------- Mão esquerda ----------
@@ -149,7 +149,7 @@ const Aulas = (() => {
     { id: "la-batida", curto: "Com a batida", titulo: "Sol e Lá com a batida", texto: "Dois toques em cada nota, devagar. Muda o dedo logo a seguir ao segundo toque.", bpm: 50, pauta: "3 3 3-2 3-2 | 3 3 3-2 3-2 | 3 3 3-2 3-2 | 3-2 3-2 3:2" },
     { id: "si-la-sol", curto: "Si, Lá, Sol", titulo: "Descer do Si ao Sol", texto: "São as três notas da música que vem a seguir.", bpm: 50, pauta: "2 2 3-2 3-2 | 3:4 | 2 2 3-2 3-2 | 3:4 | 2 3-2 3:2 | 3 3-2 2:2" },
     { id: "cordeiro-1", curto: "Primeira metade", titulo: "A Maria tinha um cordeirinho, primeira metade", texto: "É a canção infantil americana \"Mary Had a Little Lamb\", só com Si, Lá e Sol.", bpm: 50, pauta: metade(CORDEIRO) },
-    { id: "cordeiro", curto: "Música inteira", titulo: "A Maria tinha um cordeirinho", texto: "Agora do princípio ao fim, um bocadinho mais depressa.", bpm: 60, pauta: CORDEIRO },
+    { id: "cordeiro", curto: "Música inteira", titulo: "A Maria tinha um cordeirinho", texto: "Agora do princípio ao fim, um bocadinho mais depressa.", bpm: 60, depressa: true, pauta: CORDEIRO },
   ];
   const ESTRELA = "3 3 2-3 2-3 | 1 1 2-3:2 | 2-1 2-1 2 2 | 3-2 3-2 3:2", MEIO = "2-3 2-3 2-1 2-1 | 2 2 3-2:2";
   const AULA7 = [
@@ -160,7 +160,7 @@ const Aulas = (() => {
     { id: "cinco", curto: "Cinco notas", titulo: "Do Sol ao Ré, a subir e a descer", texto: "Sol, Lá, Si, Dó, Ré: já são cinco notas seguidas, entre a 3.ª e a 2.ª corda.", bpm: 50, pauta: "3 3-2 2 2-1 | 2-3:4 | 2-3 2-1 2 3-2 | 3:4" },
     { id: "saltos-estrela", curto: "Saltos da música", titulo: "Preparar o início da música", texto: "Treina o salto do Sol (3.ª) para o Ré (2.ª, casa 3) e para o Mi (1.ª), dois toques em cada nota.", bpm: 50, pauta: "3 3 2-3 2-3 | 1 1 2-3:2 | 3 3 2-3 2-3 | 1 1 2-3:2" },
     { id: "estrela-1", curto: "Primeira parte", titulo: "Brilha, brilha, estrelinha, primeira parte", texto: "Dois toques em cada nota. A última de cada verso é comprida.", bpm: 50, pauta: ESTRELA },
-    { id: "estrela", curto: "Música inteira", titulo: "Brilha, brilha, estrelinha", texto: "A primeira parte, o meio e outra vez a primeira parte.", bpm: 60, pauta: [ESTRELA, MEIO, MEIO, ESTRELA].join(" | ") },
+    { id: "estrela", curto: "Música inteira", titulo: "Brilha, brilha, estrelinha", texto: "A primeira parte, o meio e outra vez a primeira parte.", bpm: 60, depressa: true, pauta: [ESTRELA, MEIO, MEIO, ESTRELA].join(" | ") },
   ];
   const HINO = "1 1 1-1 1-3 | 1-3 1-1 1 2-3 | 2-1 2-1 2-3 1 | 1 2-3 2-3:2";
   const AULA8 = [
@@ -170,7 +170,7 @@ const Aulas = (() => {
     { id: "mi-fa-sol-batida", curto: "Na 1.ª, a tempo", titulo: "Mi, Fá e Sol com a batida", texto: "Dois toques em cada nota, devagar, só na 1.ª corda.", bpm: 50, pauta: "1 1 1-1 1-1 | 1-3 1-3 1-1 1-1 | 1 1 1-1 1-1 | 1-3 1-3 1:2" },
     { id: "do-a-sol", curto: "Do Dó ao Sol", titulo: "Do Dó ao Sol, a subir e a descer", texto: "Dó e Ré na 2.ª corda, Mi, Fá e Sol na 1.ª. São as cinco notas do Hino da Alegria.", bpm: 50, pauta: "2-1 2-3 1 1-1 | 1-3:4 | 1-3 1-1 1 2-3 | 2-1:4" },
     { id: "hino-1", curto: "Primeira metade", titulo: "Hino da Alegria, primeira metade", texto: "De Beethoven. As notas andam quase sempre para a do lado. O fim da frase está simplificado: tocas notas iguais, uma em cada batida, sem apressar.", bpm: 50, pauta: HINO },
-    { id: "hino", curto: "Música inteira", titulo: "Hino da Alegria", texto: "A segunda metade é igual à primeira, menos o fim, que acaba no Dó. Mantém o final de cada metade com notas iguais, uma por batida.", bpm: 60, pauta: HINO + " | " + HINO.replace("1 2-3 2-3:2", "2-3 2-1 2-1:2") },
+    { id: "hino", curto: "Música inteira", titulo: "Hino da Alegria", texto: "A segunda metade é igual à primeira, menos o fim, que acaba no Dó. Mantém o final de cada metade com notas iguais, uma por batida.", bpm: 60, depressa: true, pauta: HINO + " | " + HINO.replace("1 2-3 2-3:2", "2-3 2-1 2-1:2") },
   ];
 
   /* ---------- O dedo anelar (a) e o arpejo clássico p-i-m-a ----------
@@ -182,7 +182,7 @@ const Aulas = (() => {
     { id: "i-m-a", curto: "Os três finos", titulo: "Indicador, médio e anelar", texto: "Polegar pousado na 6.ª: sobes pelo Sol (i), Si (m), Mi agudo (a) e voltas pelo Si (m).", dedo: "pima", minimo: 18, ordem: [3, 2, 1, 2] },
     { id: "pima-livre", curto: "Entra o polegar", titulo: "Juntar o polegar: p, i, m, a", texto: "Sem batida: 6.ª corda (p), Sol (i), Si (m), Mi agudo (a).", dedo: "pima", minimo: 16, ordem: [6, 3, 2, 1] },
     { id: "pima-tempo", curto: "Arpejo a tempo", titulo: "O arpejo clássico, a tempo", texto: "Com a batida, devagar. Sempre p, i, m, a enquanto o baixo muda entre 6.ª, 5.ª e 4.ª.", dedo: "pima", bpm: 50, pauta: "6 3 2 1 | 6 3 2 1 | 5 3 2 1 | 5 3 2 1 | 4 3 2 1 | 5 3 2 1 | 6 3 2 1 | 6:4" },
-    { id: "estudo-pima", curto: "Estudo p-i-m-a", titulo: "Estudo nas seis cordas", texto: "Um bocadinho mais depressa. Agora usas os quatro dedos da mão direita nas seis cordas.", dedo: "pima", bpm: 60, pauta: "6 3 2 1 | 6 3 2 3 | 5 3 2 1 | 5 3 2 3 | 4 3 2 1 | 5 3 2 3 | 6 3 2 1 | 6:4" },
+    { id: "estudo-pima", curto: "Estudo p-i-m-a", titulo: "Estudo nas seis cordas", texto: "Um bocadinho mais depressa. Agora usas os quatro dedos da mão direita nas seis cordas.", dedo: "pima", bpm: 60, depressa: true, pauta: "6 3 2 1 | 6 3 2 3 | 5 3 2 1 | 5 3 2 3 | 4 3 2 1 | 5 3 2 3 | 6 3 2 1 | 6:4" },
   ];
 
   const precisas = series => series.filter(s => !s.extra).length;
