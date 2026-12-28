@@ -4,12 +4,14 @@ const Aulas = (() => {
   /* Cada corda da lista, tantas vezes seguidas quantas diz `toques`; depois a volta seguinte. */
   const grupos = (cordas, toques) => toques.flatMap(t => cordas.flatMap(c => Array(t).fill(c)));
 
-  /* "1 1 2:2 | 3:4" são cordas soltas: corda[:tempos], um tempo quando não se diz. */
+  /* Uma nota é a corda, ou corda-casa quando a mão esquerda carrega: 3 é o Sol solto, "3-2" é a 3.ª corda na casa 2 (Lá). */
+  const qual = x => { const [n, casa = 0] = String(x).split("-").map(Number); return { n, casa }; };
+  /* "1 1 2:2 | 3-2:4" são notas seguidas: nota[:tempos], um tempo quando não se diz. */
   function ler(pauta) {
     let inicio = 0;
     return pauta.replace(/\|/g, " ").trim().split(/\s+/).map(x => {
-      const [n, dur = 1] = x.split(":").map(Number), e = { n, inicio, dur };
-      inicio += dur;
+      const [nota, dur = 1] = x.split(":"), e = { ...qual(nota), inicio, dur: +dur };
+      inicio += e.dur;
       return e;
     });
   }
@@ -105,6 +107,38 @@ const Aulas = (() => {
     { id: "melodia", curto: "Com a melodia", titulo: "Tu e a melodia", texto: "Tocas a mesma parte e a app toca a melodia por cima.", bpm: 60, pauta: PARTE, melodia: MELODIA, extra: true },
   ];
 
+  /* ---------- Mão esquerda ----------
+     Uma coisa nova de cada vez: primeiro a nota sozinha, depois com as que já se sabem, depois a tempo, depois numa música.
+     As músicas são tradicionais, menos o Hino da Alegria, que é de Beethoven, e estão simplificadas para só usarem notas já aprendidas. */
+  const metade = pauta => pauta.split("|").slice(0, 4).join("|");
+  const CORDEIRO = "2 3-2 3 3-2 | 2 2 2:2 | 3-2 3-2 3-2:2 | 2 2 2:2 | 2 3-2 3 3-2 | 2 2 2 2 | 3-2 3-2 2 3-2 | 3:4";
+  const AULA4 = [
+    { id: "la", curto: "Lá", titulo: "A primeira nota com a mão esquerda", texto: "Carrega na 3.ª corda, na casa 2, e toca-a. O Sol passa a Lá.", minimo: 12, ordem: ["3-2"] },
+    { id: "sol-la", curto: "Sol e Lá", titulo: "Pôr e tirar o dedo", texto: "Sempre na 3.ª corda. Sem dedo é Sol, com o dedo é Lá.", minimo: 24, ordem: grupos([3, "3-2"], [4, 2, 2, 1, 1, 1, 1]) },
+    { id: "la-batida", curto: "Com a batida", titulo: "Sol e Lá com a batida", texto: "Dois toques em cada nota, devagar. Muda o dedo logo a seguir ao segundo toque.", bpm: 50, pauta: "3 3 3-2 3-2 | 3 3 3-2 3-2 | 3 3 3-2 3-2 | 3-2 3-2 3:2" },
+    { id: "si-la-sol", curto: "Si, Lá, Sol", titulo: "Descer do Si ao Sol", texto: "São as três notas da música que vem a seguir.", bpm: 50, pauta: "2 2 3-2 3-2 | 3:4 | 2 2 3-2 3-2 | 3:4 | 2 3-2 3:2 | 3 3-2 2:2" },
+    { id: "cordeiro-1", curto: "Primeira metade", titulo: "A Maria tinha um cordeirinho, primeira metade", texto: "É a canção infantil americana \"Mary Had a Little Lamb\", só com Si, Lá e Sol.", bpm: 50, pauta: metade(CORDEIRO) },
+    { id: "cordeiro", curto: "Música inteira", titulo: "A Maria tinha um cordeirinho", texto: "Agora do princípio ao fim, um bocadinho mais depressa.", bpm: 60, pauta: CORDEIRO },
+  ];
+  const ESTRELA = "3 3 2-3 2-3 | 1 1 2-3:2 | 2-1 2-1 2 2 | 3-2 3-2 3:2", MEIO = "2-3 2-3 2-1 2-1 | 2 2 3-2:2";
+  const AULA5 = [
+    { id: "do", curto: "Dó", titulo: "Só o Dó", texto: "2.ª corda, casa 1, com o indicador da mão esquerda.", minimo: 12, ordem: ["2-1"] },
+    { id: "re", curto: "Ré", titulo: "Só o Ré", texto: "2.ª corda, casa 3, com o mindinho. É o dedo mais fraco: não apertes mais por isso, chega-o ao ferro.", minimo: 12, ordem: ["2-3"] },
+    { id: "si-do-re", curto: "Si, Dó, Ré", titulo: "Si, Dó e Ré, na mesma corda", texto: "Sobes e desces na 2.ª corda.", minimo: 24, ordem: grupos([2, "2-1", "2-3", "2-1"], [4, 2, 1, 1]) },
+    { id: "cinco", curto: "Cinco notas", titulo: "Do Sol ao Ré, a subir e a descer", texto: "Sol, Lá, Si, Dó, Ré: já são cinco notas seguidas.", bpm: 50, pauta: "3 3-2 2 2-1 | 2-3:4 | 2-3 2-1 2 3-2 | 3:4" },
+    { id: "estrela-1", curto: "Primeira parte", titulo: "Brilha, brilha, estrelinha, primeira parte", texto: "Dois toques em cada nota. A última de cada verso é comprida.", bpm: 50, pauta: ESTRELA },
+    { id: "estrela", curto: "Música inteira", titulo: "Brilha, brilha, estrelinha", texto: "A primeira parte, o meio e outra vez a primeira parte.", bpm: 60, pauta: [ESTRELA, MEIO, MEIO, ESTRELA].join(" | ") },
+  ];
+  const HINO = "1 1 1-1 1-3 | 1-3 1-1 1 2-3 | 2-1 2-1 2-3 1 | 1 2-3 2-3:2";
+  const AULA6 = [
+    { id: "fa", curto: "Fá", titulo: "Só o Fá", texto: "1.ª corda, casa 1, com o indicador da mão esquerda.", minimo: 12, ordem: ["1-1"] },
+    { id: "sol-agudo", curto: "Sol agudo", titulo: "Só o Sol agudo", texto: "1.ª corda, casa 3, com o mindinho. Tem o mesmo nome da 3.ª corda, mas é mais agudo.", minimo: 12, ordem: ["1-3"] },
+    { id: "mi-fa-sol", curto: "Mi, Fá, Sol", titulo: "Mi, Fá e Sol, na mesma corda", texto: "Sobes e desces na 1.ª corda.", minimo: 24, ordem: grupos([1, "1-1", "1-3", "1-1"], [4, 2, 1, 1]) },
+    { id: "do-a-sol", curto: "Do Dó ao Sol", titulo: "Do Dó ao Sol, a subir e a descer", texto: "Dó e Ré na 2.ª corda, Mi, Fá e Sol na 1.ª. São as cinco notas do Hino da Alegria.", bpm: 50, pauta: "2-1 2-3 1 1-1 | 1-3:4 | 1-3 1-1 1 2-3 | 2-1:4" },
+    { id: "hino-1", curto: "Primeira metade", titulo: "Hino da Alegria, primeira metade", texto: "De Beethoven. As notas andam quase sempre para a do lado.", bpm: 50, pauta: HINO },
+    { id: "hino", curto: "Música inteira", titulo: "Hino da Alegria", texto: "A segunda metade é igual à primeira, menos o fim, que acaba no Dó.", bpm: 60, pauta: HINO + " | " + HINO.replace("1 2-3 2-3:2", "2-3 2-1 2-1:2") },
+  ];
+
   const precisas = series => series.filter(s => !s.extra).length;
 
   /* As séries mudaram de número na versão 2. O que já estava feito continua feito. */
@@ -125,9 +159,11 @@ const Aulas = (() => {
 
   /* ---------- Treino à medida ----------
      Cada engano fica numa lista curta, para os antigos irem saindo: "troca:2-3" (uma corda pela outra, seja qual for a pedida),
-     "correr", "tarde" ou "fora" (da batida). */
+     "casa:2" (nota errada na corda certa), "correr", "tarde" ou "fora" (da batida). */
   const GUARDA = 60, REPETIDO = 3;
   const troca = (a, b) => a !== b && a <= 3 && b <= 3 ? `troca:${Math.min(a, b)}-${Math.max(a, b)}` : null;
+  /* Na mesma corda, o engano é da mão esquerda: "casa:2" */
+  const engano = (pedida, ouvida) => pedida.n === ouvida.n ? `casa:${pedida.n}` : troca(pedida.n, ouvida.n);
   const anotar = (lista, engano) => engano ? [...lista, engano].slice(-GUARDA) : lista;
   /* Quem já usava a app: as trocas da Aula 1 estavam contadas por corda, em nomes como "Si (2.ª)" */
   const enganosAntigos = cordas => Object.entries(cordas).flatMap(([n, r]) => Object.entries(r.erros).flatMap(([nome, vezes]) => {
@@ -155,6 +191,14 @@ const Aulas = (() => {
         { id: "m-vez", curto: "Uma de cada", titulo: `${A} e ${B}, uma de cada`, texto: "Mudas de corda em todas as batidas. É aqui que se costuma trocar.", bpm: 50, pauta: `${a} ${b} ${a} ${b} | ${a} ${b} ${a} ${b} | ${b} ${a} ${b} ${a} | ${b} ${a} ${b} ${a}` },
       ] };
     }
+    if (tipo === "casa") {
+      const [a, b, A, B] = { 1: ["1-1", "1-3", "Fá", "Sol"], 2: ["2-1", "2-3", "Dó", "Ré"], 3: ["3", "3-2", "Sol", "Lá"] }[par], solta = NOME[par];
+      return { nome: `falhar as notas da mão esquerda na ${par}.ª corda`, dica: `Se sair ${solta}, a corda não ficou carregada até ao fim. Carrega com a ponta do dedo, encostada ao ferro, e só depois toca.`, series: [
+        { id: "m-casa", curto: "Sem batida", titulo: `${A} e ${B}, sem pressa`, texto: "Quatro toques em cada nota, depois dois, depois um. Põe o dedo primeiro e só depois toca.", minimo: 20, ordem: grupos([a, b], [4, 2, 2, 1, 1, 1, 1]) },
+        { id: "m-casa-pares", curto: "Duas a duas", titulo: `${A} e ${B}, duas a duas`, texto: "Agora com a batida, devagar.", bpm: 50, pauta: quatro(`${a} ${a} ${b} ${b}`) },
+        { id: "m-casa-vez", curto: "Com a corda solta", titulo: `${solta}, ${b === "3-2" ? "Lá" : `${A} e ${B}`}`, texto: "Notas compridas, para teres tempo de pôr o dedo.", bpm: 60, pauta: b === "3-2" ? quatro("3:2 3-2:2") : `${par}:2 ${a}:2 | ${b}:2 ${a}:2 | ${par}:2 ${a}:2 | ${b}:4` },
+      ] };
+    }
     if (tipo === "correr") return { nome: "ir mais depressa do que a batida", dica: "Quem corre costuma tocar assim que se lembra da nota. Ouve primeiro a batida e deixa-a mandar.", series: [
       contar, uma(50, "Só o Si, para não teres de pensar na corda. Espera por cada batida."),
       { id: "m-espera", curto: "Esperar", titulo: "Esperar com a corda a soar", texto: "Tocas e esperas. Conta em voz alta enquanto a corda soa.", bpm: 60, pauta: "2:2 2:2 | 2:4 | 2:2 2:2 | 2:4" },
@@ -169,6 +213,6 @@ const Aulas = (() => {
     ] };
   }
 
-  return { AULA1, AULA2, AULA3, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, precisas, aquecer, troca, anotar, enganosAntigos, maisComum, treino };
+  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, qual, JANELA, PRECISA, FOLGA, ler, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;

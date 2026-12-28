@@ -44,6 +44,22 @@ nav a[aria-current]{background:var(--abeto);color:var(--pau);font-weight:600}
 #fala .bt{margin:4px 0 12px;display:flex;min-height:44px}
 #botoesCordas.mudo b{visibility:hidden}
 .corda{stroke-linecap:butt;fill:none}
+/* O começo do braço, como se vê com a guitarra ao colo: a cabeça fica à esquerda */
+.dentro{isolation:isolate}
+#braco,#pontos{display:none;position:absolute;left:182px;right:max(290px,calc(50% - 120px));bottom:0;height:300px;pointer-events:none}
+.braco #braco{display:grid;grid-template-columns:repeat(4,1fr);z-index:-1;background:#4a2435;border-left:9px solid #fff3d6}
+#braco b{border-right:4px solid #dccfd3;color:#fff;font-size:13px;font-weight:500;line-height:16px;text-align:center}
+.braco #pontos{display:block;margin-left:9px}
+.braco #cordas circle{display:none}
+#pontos i{position:absolute;width:46px;height:46px;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;font-style:normal;font-weight:700;background:#fff;color:var(--pau);box-shadow:0 0 0 4px var(--abeto)}
+#pontos .prepara{outline:3px dashed #fff;outline-offset:5px}
+#pontos .errada{background:var(--rubro);color:#fff}
+#pontos .segue{background:#4a2435;color:#fff;box-shadow:none;border:2px dashed #fff}
+.onde{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+/* a tocar, os pontos no braço já o dizem, e a pauta faz falta à vista */
+.a-ouvir .onde{display:none}
+.onde li{background:var(--claro);border-radius:8px;padding:6px 12px}
+.onde b{font-size:19px;margin-right:4px}
 
 main{max-width:1208px;margin:auto;padding:36px 24px 80px;display:grid;gap:44px;outline:0}
 .duas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:48px;align-items:start}
@@ -146,6 +162,7 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
 .pauta i{font-style:normal}.pauta .batidas{display:grid}.pauta .batidas b,.pauta .batidas u{display:block;font-weight:600;text-decoration:none}
 .pauta .batidas u{font-size:12px;font-weight:500}.pauta.sem-numeros .batidas u{display:none}
 .pauta .soa{border-left:2px dotted currentColor}.pauta .soa b{font-size:13px;font-weight:500;line-height:19px}
+.pauta [data-casa]{border-bottom:4px solid var(--pau)}
 .pauta small{display:block;font-size:11px;font-weight:500}
 .pauta .seguinte{outline:2px dashed var(--suave);outline-offset:-3px}
 .pauta .agora{box-shadow:inset 0 0 0 3px var(--pau)}
@@ -169,6 +186,9 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
   #cordas,#botoesCordas{height:240px}#botoesCordas button{height:36px}
   .colocar svg{grid-row:auto}.colocar p{align-self:center}.colocar .bt{grid-column:1/-1}
   #sinal{bottom:120px;width:172px;height:172px;font-size:20px}#sinal svg{width:80px;height:80px}#sinal b{font-size:76px}#sinal.toca b{font-size:46px}
+  #braco,#pontos{height:240px;right:24px}#pontos i{width:36px;height:36px;font-size:15px;box-shadow:0 0 0 3px var(--abeto)}
+  #braco b{font-size:11px;line-height:13px}
+  .braco #sinal{bottom:176px;width:108px;height:108px;font-size:14px}.braco #sinal svg{width:46px;height:46px}.braco #sinal b{font-size:44px}.braco #sinal.toca b{font-size:28px}
   .a-ouvir #exercicio>h2,.a-ouvir #exercicio>.series,.a-ouvir #exercicio>p:not(#ouvi):not(#fraco){display:none}
   .a-ouvir main{padding-top:16px}.a-ouvir #ouvi{font-size:18px;color:var(--pau);min-height:56px}
   .a-ouvir #ligar{width:100%}.a-ouvir #atalho~#recomecar{display:none}.a-ouvir #recomecar:not([hidden])~#exemplo{display:none}
