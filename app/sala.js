@@ -32,13 +32,15 @@ function salaSiSol() {
       <p>${p.texto} Passas com ${PRECISA} certas à primeira, nas últimas ${DE}.</p>
       ${p.ouvido ? `<div class="escolha"><button class="bt" data-resposta="2" disabled>Si</button><button class="bt" data-resposta="3" disabled>Sol</button></div>` : ""}
       <div class="contas" id="contas"></div><p id="ouvi" class="nota"></p>
-      <div class="linha"><button class="bt ${p.ouvido ? "leve" : ""}" id="ligar">Começar</button>${p.ouvido ? `<button class="bt leve" id="outravez" hidden>Ouvir outra vez</button>` : `<a href="#afinador">Abrir o afinador</a>`}</div>
+      <div class="linha"><button class="bt ${p.ouvido ? "leve" : ""}" id="ligar">Começar</button><button class="bt leve" id="recomecar" hidden>Voltar ao início</button>${p.ouvido ? `<button class="bt leve" id="outravez" hidden>Ouvir outra vez</button>` : `<a href="#afinador">Abrir o afinador</a>`}</div>
       ${p.ouvido ? "" : barraMicro}`;
     caixa.querySelectorAll("[data-p]").forEach(b => b.onclick = () => ir(+b.dataset.p));
     $("#ligar").onclick = () => escuta || banda ? pararEscuta() : comecar();
+    $("#recomecar").onclick = () => { pararEscuta(!p.ouvido); comecar(); };
     mostrar([]);
   };
   const pronto = () => {
+    $("#recomecar").hidden = true;
     botoes.classList.remove("mudo"); aoTocarCorda = null; marcar(0); botao("Começar"); $("#ouvi").textContent = "";
     dizer(PARTES[parte].titulo, "Carrega em Começar quando quiseres.");
   };
@@ -74,7 +76,7 @@ function salaSiSol() {
     $("#ficar").onclick = () => { pararEscuta(); pronto(); };
     descansar(8, comecar);
   };
-  const comecar = () => { pararDescanso(); sinal(); return PARTES[parte].ouvido ? deOuvido() : aTocar(); };
+  const comecar = () => { pararDescanso(); sinal(); mostrar([]); return PARTES[parte].ouvido ? deOuvido() : aTocar(); };
 
   /* ---------- Com a guitarra ---------- */
   async function aTocar() {
@@ -122,7 +124,7 @@ function salaSiSol() {
     }, pronto);
     if (!ligou || !escuta) return;
     botoes.classList.toggle("mudo", !comAjuda);
-    botao("Parar"); $("#ouvi").textContent = "Estou a ouvir.";
+    botao("Parar"); $("#recomecar").hidden = false; $("#ouvi").textContent = "Estou a ouvir.";
     pedir();
   }
 
@@ -136,7 +138,7 @@ function salaSiSol() {
     const deixar = sim => { respostas.forEach(b => b.disabled = !sim); denovo.hidden = !sim; aoTocarCorda = sim ? c => { if (c === SI || c === SOL) responder(c); } : () => {}; };
     banda = { parar: () => { limpar(); deixar(false); caixa.classList.remove("a-jogar"); pronto(); } };
     caixa.classList.add("a-jogar"); // só ficam as respostas, para caberem no ecrã
-    botao("Parar"); $("#palco").scrollIntoView();
+    botao("Parar"); $("#recomecar").hidden = false; $("#palco").scrollIntoView();
     await Micro.preparar();
     if (meu !== pedido) return;
     const som = c => { limpar(); Micro.nota(c.freq, Micro.agora() + 0.05, 1.8, 0.9); };
