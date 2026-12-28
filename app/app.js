@@ -718,7 +718,7 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
         ${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
         <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
         ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
-        <div class="linha"><button class="bt" id="ligar">Começar</button>${s.contar ? "</div>" : `<button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${barraMicro}`}
+        <div class="linha"><button class="bt" id="ligar">Começar</button>${s.contar ? "</div>" : `<button class="bt leve" id="recomecar" hidden>Voltar ao início</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${barraMicro}`}
         <p class="nota">${A.nota}</p>`}`;
     caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ir(+b.dataset.s));
     if (!aberta) return;
@@ -726,7 +726,10 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
     if (s.contar) return;
     if (!s.pauta) mostrar([]);
     $("#exemplo").onclick = exemplo;
+    $("#recomecar").onclick = () => { desde = repetidas = falhas = 0; pararEscuta(true); if (!s.pauta) mostrar([]); comecar(); }; // a velocidade escolhida mantém-se
   };
+  /* Só aparece onde há caminho feito para apagar: a tocar uma série com contas ou pauta, ou parado a meio de uma pauta */
+  const verRecomecar = () => { const s = SERIES[serie], b = $("#recomecar"); if (b) b.hidden = !!(s.livre || s.melodia) || !(escuta || desde); };
   const ir = (n, emEspera) => { pararEscuta(emEspera); serie = n; falhas = 0; devagar = 1; desde = repetidas = 0; desenhar(); pronto(); };
   const mostrar = r => {
     const s = SERIES[serie];
@@ -863,8 +866,8 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
         if (escuta !== minha) return;
         dados.falhas[s.id] = (dados.falhas[s.id] || 0) + (q.repeticoes || 0);
         if (q.motivo) {
-          desde = q.parou; repetidas += q.repeticoes; pararEscuta(); $("#ouvi").textContent = "";
-          dizer("Descansa um bocadinho", `${q.motivo} Quando carregares em Começar, continuas no mesmo sítio.`);
+          desde = q.parou; repetidas += q.repeticoes; pararEscuta(); verRecomecar(); $("#ouvi").textContent = "";
+          dizer("Descansa um bocadinho", `${q.motivo} Quando carregares em Começar, continuas no mesmo sítio.${desde ? " Também podes voltar ao início." : ""}`);
           if (devagar === 1) ajudar("Isto está a custar, e é normal. Experimenta mais devagar. Também conta para passar.", "Tocar mais devagar", () => { devagar = 0.75; comecar(); });
           // já foi devagar e continua preso: pode ser o microfone, e isso não deve travar quem tocou bem
           else ajudar("Se tocaste bem, posso ter sido eu a ouvir mal. Podes tentar outra vez ou deixar este bocado para depois.", "Seguir para o próximo bocado", () => {
@@ -872,7 +875,7 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
             if (++desde * 4 < fimPauta.inicio + fimPauta.dur) return comecar();
             passar("Chegaste ao fim. Volta depois ao bocado que ficou por fazer.");
           });
-          $("#ajuda").scrollIntoView({ block: "nearest" }); // no telemóvel ficava abaixo do ecrã
+          $("#ligar").parentNode.scrollIntoView({ block: "nearest" }); // no telemóvel, a ajuda e os botões ficavam abaixo do ecrã
           return;
         }
         if (q.repeticoes >= 0) {
@@ -957,11 +960,11 @@ function aula(id, aquece) { // aquece: índice da série com que se aquece hoje
       aoTocarCorda = c => { if (banda) return; vibrar(c.n); Micro.tocar(c.freq); det.limpar(); };
       // o detetor conta amostras; aqui passa-se isso para o relógio do áudio
       return (x, fim) => { inicio = fim - (det.total + x.length) / sr; det.receber(x); };
-    }, () => { somarTreino(); aoTocarCorda = null; marcar(0); pronto(); });
+    }, () => { somarTreino(); aoTocarCorda = null; marcar(0); pronto(); verRecomecar(); });
     if (!ligou || !escuta) return;
     desdeQuando = Date.now();
     if (!dados.dias.includes(hoje())) { dados.dias.push(hoje()); guardar(); }
-    botao("Parar"); $("#ouvi").textContent = "Estou a ouvir.";
+    botao("Parar"); verRecomecar(); $("#ouvi").textContent = "Estou a ouvir.";
     if (porAfinar.length) pedirAfinacao(); else arrancar();
   }
   desenhar();
