@@ -80,16 +80,17 @@ function vibrar(n) {
   amplitude[n] = 15;
   if (!aAnimar) { aAnimar = true; requestAnimationFrame(animar); }
 }
-/* classe na nota x (corda, ou corda e casa); errada é a que saiu em vez dela; seguinte só se mostra se for com a mão esquerda */
-function marcar(x, classe, errada, seguinte) {
-  const [c, e, s] = [x, errada, seguinte].map(v => v ? tom(v) : null);
+/* classe na nota x (corda, ou corda e casa); errada é a que saiu em vez dela; seguinte só se mostra se for com a mão esquerda;
+   fica é onde o dedo pode continuar pousado enquanto se toca outra corda */
+function marcar(x, classe, errada, seguinte, fica) {
+  const [c, e, s, f] = [x, errada, seguinte, fica].map(v => v ? tom(v) : null);
   document.querySelectorAll("#botoesCordas button").forEach(b => {
     const n = +b.dataset.corda, minha = n === c?.n;
     b.className = minha ? classe : n === e?.n ? "errada" : "";
     b.lastChild.textContent = (minha ? c : corda(n)).nome; // com o dedo na casa 2, a corda Sol soa a Lá
   });
-  const ponto = (v, cl) => v?.casa ? `<i class="${cl}" style="left:${(v.casa - 0.3) * 25}%;top:${v.y / 3}%">${v.nome}</i>` : "";
-  $("#pontos").innerHTML = (s !== c ? ponto(s, "segue") : "") + (e !== c ? ponto(e, "errada") : "") + ponto(c, classe);
+  const ponto = (v, cl, texto = v?.nome) => v?.casa ? `<i class="${cl}" style="left:${(v.casa - 0.3) * 25}%;top:${v.y / 3}%">${texto}</i>` : "";
+  $("#pontos").innerHTML = (f && !c?.casa ? ponto(f, "fica", "fica") : "") + (s !== c && !(f && !c?.casa && s?.midi === f.midi) ? ponto(s, "segue") : "") + (e !== c ? ponto(e, "errada") : "") + ponto(c, classe);
 }
 /* Nas aulas da mão esquerda o palco mostra o começo do braço em vez da boca da guitarra */
 /* A tocar, tudo o que se lê tem de caber no ecrã sem descer: a frase, as cordas, as notas e o Parar.
@@ -405,6 +406,28 @@ const desenhoCasa = `<svg class="esquema" viewBox="0 0 420 156" role="img" aria-
   <text x="242" y="138" text-anchor="middle" font-size="12" fill="#0b6b5d">som limpo!</text>
   <text x="352" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#c4243b">no ferro</text>
   <text x="352" y="138" text-anchor="middle" font-size="12" fill="#6b4d59">abafa</text></svg>`;
+
+/* Do Lá para a nota seguinte, o dedo da mão esquerda fica ou sai? Só com desenho, porque ninguém lê isto antes de tocar. */
+const DEDO_DEPOIS = {
+  fica: { para: "Si", faz: "o dedo fica", cor: "#0b6b5d", corda: 2, porque: "é outra corda" },
+  sai: { para: "Sol", faz: "o dedo sai", cor: "#c4243b", corda: 3, porque: "é a mesma corda" },
+};
+function desenhoDedo(...quais) {
+  const linha = (q, i) => {
+    const d = DEDO_DEPOIS[q], y = i * 124, y3 = 46, y2 = 86, toca = d.corda === 2 ? y2 : y3;
+    const fio = (n, yy) => n === d.corda ? `<path d="M150 ${yy}H266q12 -11 24 0t24 0t24 0t24 0H402" fill="none" stroke="#f2b23e" stroke-width="5" stroke-linecap="round"/>` : `<path d="M150 ${yy}H402" stroke="#fffaf0" stroke-width="4"/>`;
+    return `<g transform="translate(0 ${y})"><rect x="2" y="2" width="416" height="116" rx="12" fill="#f7eff1"/>
+      <text x="18" y="46" font-size="20" font-weight="700" fill="#2b0f1c">Lá → ${d.para}</text>
+      <text x="18" y="71" font-size="17" font-weight="700" fill="${d.cor}">${d.faz}</text>
+      <text x="18" y="92" font-size="13" fill="#6b4d59">${d.porque}</text>
+      <rect x="150" y="18" width="252" height="92" rx="4" fill="#4a2435"/><path d="M152 18V110" stroke="#fff3d6" stroke-width="7"/><path d="M212 18V110M272 18V110M332 18V110" stroke="#dccfd3" stroke-width="4"/>
+      ${fio(3, y3)}${fio(2, y2)}
+      ${q === "fica" ? `<circle cx="248" cy="${y3}" r="16" fill="#0b6b5d" stroke="#fff" stroke-width="3"/><path d="M240 ${y3}l6 6l11 -13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+        : `<circle cx="248" cy="${y3}" r="15" fill="#4a2435" stroke="#fff" stroke-width="2.5" stroke-dasharray="5 5"/><path d="M248 ${y3 + 8}V${y3 - 8}M241 ${y3 - 2}L248 ${y3 - 9}L255 ${y3 - 2}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`}
+      <rect x="354" y="${toca - 14}" width="42" height="28" rx="14" fill="#f2b23e"/><text x="375" y="${toca + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#2b0f1c">${d.para}</text></g>`;
+  };
+  return `<svg class="esquema" viewBox="0 0 420 ${quais.length * 124 - 4}" role="img" aria-label="${quais.map(q => `Do Lá para o ${DEDO_DEPOIS[q].para}: ${DEDO_DEPOIS[q].faz}, porque ${DEDO_DEPOIS[q].porque}.`).join(" ")}">${quais.map(linha).join("")}</svg>`;
+}
 
 /* ---------- Demonstração animada: como parar (abafar) uma corda ----------
    Mostra as cordas a vibrar a sério, o dedo a encostar sem puxar (a corda cala-se logo), e a corda seguinte a soar limpa.
@@ -1048,9 +1071,9 @@ const AULAS = {
       <li>Põe a ponta do <b>dedo médio</b> esquerdo na 3.ª corda, na <b>casa 2</b>, encostado ao ferro do lado do corpo (como no desenho acima).</li>
       <li>O polegar esquerdo fica atrás do braço, direito, mais ou menos atrás do dedo médio. Só encosta, não aperta.</li>
       <li>Primeiro carregas com a esquerda, depois tocas com a direita. Se zumbir, chega o dedo ao ferro antes de fazeres mais força.</li>
-      <li><b>Do Lá para o Si, tiro o dedo?</b> Não precisas: estão em cordas diferentes, por isso podes deixar o dedo no Lá enquanto tocas o Si. Dobra-o bem, para não tocar na corda do Si e a abafar. O Lá fica a soar um bocadinho por baixo, e por agora não faz mal.</li>
-      <li><b>Do Lá para o Sol, tiro o dedo?</b> Sim: é a mesma corda, e só dá Sol sem o dedo. Levanta-o só um pouco, para ele ficar perto.</li>
       <li><b>Mão direita:</b> voltas a pousar o polegar na 6.ª corda (como nas Aulas 1 a 3) e alternas indicador e médio.</li></ol>
+      <h2>Depois do Lá, o dedo fica ou sai?</h2>
+      ${desenhoDedo("fica", "sai")}
       <div class="explica"><h3>O que é a marca × numa melodia?</h3>
       <p>Numa melodia queres ouvir uma nota limpa de cada vez. Onde vês <b>×</b> (mudas depois de uma corda solta), encostas um dedo da mão direita de leve <b>na própria corda solta</b> (sem puxar!) para a calar:</p>
       ${demoAbafar("dedo")}</div></section>`,
@@ -1401,7 +1424,7 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
       vistoN = n;
       const linhaAgora = caixas[Math.max(n, primeira)].parentNode, folha = linhaAgora.parentNode;
       if (folha.scrollHeight > folha.clientHeight + 4) folha.scrollTop = linhaAgora.offsetTop; // não cabia toda: segue a música
-      if (n >= 0) { marcar(ev[n].som, "alvo", 0, ev[n + 1]?.som); if (modo === "ouvir") vibrar(ev[n].n); }
+      if (n >= 0) { marcar(ev[n].som, "alvo", 0, ev[n + 1]?.som, ev[n].dedo); if (modo === "ouvir") vibrar(ev[n].n); }
     }
     if (t > ini + batidas * tempo + 0.5) {
       if (modo === "aprender") { if (porVer < ev.length) return; guardar(); return fim({ chegou: true, porOuvir: porOuvir.size }); }
@@ -1498,7 +1521,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
       <ol class="series">${SERIES.map((x, i) => `<li><button data-s="${i}" ${i > dados.feito[id] ? "disabled" : ""} ${i === serie ? "aria-current=true" : ""}>${x.curto}${x.extra ? " (extra)" : ""}</button></li>`).join("")}</ol>
       ${!aberta ? `<p>Primeiro acaba a ${!aula0Feita() ? "Aula 0: assinala a postura e aprende os nomes das três cordas finas" : AULAS[A.antes].nome}.</p><a class="bt" href="#${!aula0Feita() ? "aula0" : A.antes}">Abrir a ${!aula0Feita() ? "Aula 0" : AULAS[A.antes].nome}</a>`
       : `<p>${s.texto} ${regra}</p>
-        ${s.contar ? "" : ondeCarregar(s)}${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
+        ${s.dedoDepois ? desenhoDedo(s.dedoDepois) : ""}${s.contar ? "" : ondeCarregar(s)}${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
         <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
         ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
         <div class="linha"><button class="bt" id="ligar">Começar</button>${s.contar ? `</div>${opcaoNumeros()}` : `<button class="bt leve" id="recomecar" hidden>Voltar ao início</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${s.pauta ? opcaoNumeros() : ""}${s.pauta && !s.melodia ? `<div id="opcaoVoz"></div>` : ""}${barraMicro}`}
@@ -1655,7 +1678,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
       }
       alvo = tom(s.proxima ? s.proxima(passo, alvo?.n) : s.ordem[passo % s.ordem.length]);
       dedoNoBraco = pousado(dedoNoBraco, alvo);
-      marcar(s.semDica ? 0 : alvo, "alvo");
+      marcar(s.semDica ? 0 : alvo, "alvo", 0, 0, dedoNoBraco);
       dizer(`Toca ${s.semDica ? (alvo.n === 6 ? "Mi grave" : alvo.nome) : rotulo(alvo)}`, comDedo());
     };
     const comDedo = () => esquerda ? `Mão esquerda: ${alvo.casa ? `${dedoDe(alvo)} na casa ${alvo.casa}` : maoSolta(dedoNoBraco) || "sem carregar"}. Mão direita: ${dedo % 2 ? "médio" : "indicador"}.`
@@ -1782,7 +1805,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
       else if (!Aulas.estaACustar(r)) ajudar();
       else if (serie > 1) ajudar("Isto está a custar, e é normal. Volta um passo atrás por um bocado.", `Voltar a "${SERIES[serie - 1].curto}"`, () => ir(serie - 1));
       if (certa) return pedir();
-      marcar(alvo, "alvo", ouvida); dizer(`Outra vez: toca ${rotulo(alvo)}`, comDedo());
+      marcar(alvo, "alvo", ouvida, 0, dedoNoBraco); dizer(`Outra vez: toca ${rotulo(alvo)}`, comDedo());
     };
 
     botao("A ligar");
