@@ -67,8 +67,8 @@ nav a[aria-current]{background:var(--abeto);color:var(--pau);font-weight:600}
 .onde{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 /* a tocar, os pontos no braço já o dizem, e a pauta faz falta à vista */
 .aquecer{margin:0;padding-left:1.3em}.aquecer li+li{margin-top:4px}.aquecer .feito{opacity:.55;text-decoration:line-through}
-.a-tocar .saltar,.a-tocar .onde,.a-tocar #exercicio>.esquema,.a-tocar #verDobrar{display:none}
-#verDobrar{justify-self:start;align-self:start}#dobrar{scroll-margin-top:16px}figcaption .anuncio{display:block;margin-top:6px}figcaption .anuncio b{display:inline;font-size:inherit}
+.a-tocar .saltar,.a-tocar .onde,.a-tocar #exercicio>.esquema,.a-tocar #verDobrar,.a-tocar #verMao{display:none}
+#verDobrar,#verMao{justify-self:start;align-self:start}#dobrar,#mao{scroll-margin-top:16px}figcaption .anuncio{display:block;margin-top:6px}figcaption .anuncio b{display:inline;font-size:inherit}
 .onde li{background:var(--claro);border-radius:8px;padding:6px 12px}
 .onde b{font-size:19px;margin-right:4px}
 .explica{background:var(--claro);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
