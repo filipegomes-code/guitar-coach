@@ -67,8 +67,8 @@ nav a[aria-current]{background:var(--abeto);color:var(--pau);font-weight:600}
 .onde{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 /* a tocar, os pontos no braço já o dizem, e a pauta faz falta à vista */
 .aquecer{margin:0;padding-left:1.3em}.aquecer li+li{margin-top:4px}.aquecer .feito{opacity:.55;text-decoration:line-through}
-.a-tocar .saltar,.a-tocar .onde,.a-tocar #exercicio>.esquema,.a-tocar #verDobrar,.a-tocar #verMao{display:none}
-#verDobrar,#verMao{justify-self:start;align-self:start}#dobrar,#mao{scroll-margin-top:16px}figcaption .anuncio{display:block;margin-top:6px}figcaption .anuncio b{display:inline;font-size:inherit}
+.a-tocar .saltar,.a-tocar .onde,.a-tocar #exercicio>.esquema,.a-tocar #verDobrar,.a-tocar #verMao,.a-tocar #verLimpo{display:none}
+#verDobrar,#verMao,#verLimpo{justify-self:start;align-self:start}#dobrar,#mao{scroll-margin-top:16px}figcaption .anuncio{display:block;margin-top:6px}figcaption .anuncio b{display:inline;font-size:inherit}
 .onde li{background:var(--claro);border-radius:8px;padding:6px 12px}
 .onde b{font-size:19px;margin-right:4px}
 .explica{background:var(--claro);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
@@ -92,6 +92,9 @@ nav a[aria-current]{background:var(--abeto);color:var(--pau);font-weight:600}
 .demo-abafar svg{display:block;width:100%;max-width:440px;height:auto;border-radius:12px}
 .demo-abafar .linha{gap:8px}
 .demo-abafar .bt{min-height:42px;padding:0 16px;font-size:15px}
+.contas.miudas{gap:5px}.contas.miudas i{width:24px;height:24px}#ouvirMinha:disabled,#ouvirMelhor:disabled{opacity:.4;cursor:default}
+.saiu{font-size:22px;font-weight:700;min-height:1.3em}.saiu.limpa{color:var(--verde)}.saiu.mal{color:var(--rubro)}
+.vibra-barra{position:relative}.vibra-barra b{position:absolute;top:0;bottom:0;width:3px;background:var(--pau)}
 .vibra-box{background:var(--claro);border-radius:12px;padding:14px 16px;display:grid;gap:8px;max-width:440px}
 .vibra-topo{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px}
 .vibra-topo span{color:var(--suave);font-weight:600}

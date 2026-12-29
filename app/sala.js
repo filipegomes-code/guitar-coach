@@ -385,3 +385,102 @@ function salaAbafar() {
 
   desenhar();
 }
+
+/* ---------- Sala do som limpo: a nota da mão esquerda saiu bem? ----------
+   Uma nota de cada vez e sem pressa. A app diz como saiu e devolve o som, para a pessoa o ouvir sem estar a tocar.
+   Nada obriga a repetir: fica aberta até carregar em Parar. */
+function salaSomLimpo() {
+  const DE = 10, PRECISA = 8;
+  const feitas = dados.limpo ||= {};
+  let nota = tom(aulaFeita("aula6") ? "2-3" : "3-2");
+  let minha = null, melhor = null; // { x, sr, soou }
+  const DIZ = {
+    limpa: ["Limpa", "certo"], curta: ["Quase", "duvida"], abafada: ["Abafada", "errado"], solta: ["Corda solta", "errado"], outra: ["Outra nota", "duvida"], duvida: ["Não percebi", "duvida"],
+  };
+  /* Uma coisa de cada vez: a cada nota abafada seguida, experimenta-se outra */
+  const TENTA = () => [
+    `Chega o ${dedoDe(nota)} mais para o ferro, sem ficar em cima dele.`,
+    "Carrega um bocadinho mais, com a pontinha do dedo, e não largues enquanto soa.",
+    "Vê se o dedo está em cima do ferro. Se estiver, recua um nada.",
+  ];
+
+  vista.innerHTML = `<div class="duas"><section class="pilha" id="exercicio"></section>
+    <section class="pilha"><h2>Porque é que soa mal</h2>
+      ${desenhoCasa}
+      <ol class="pilha"><li><b>Abafada, morre logo:</b> falta força, ou o dedo está longe do ferro.</li>
+      <li><b>Zumbe:</b> chega o dedo ao ferro antes de carregares mais.</li>
+      <li><b>Sai a corda solta:</b> o dedo não chegou a carregar.</li></ol>
+      ${comoMao}</section></div>`;
+  const caixa = $("#exercicio");
+  const solta = () => corda(nota.n);
+  const pct = s => Math.min(100, s / 1.5 * 100);
+  const segundos = s => s.toFixed(1).replace(".", ",") + " s";
+  const mostrarContas = r => { $("#contas").innerHTML = Array.from({ length: DE }, (_, i) => { const u = r.slice(-DE)[i]; return `<i class="${u === undefined ? "" : u ? "on" : "mau"}"></i>`; }).join(""); };
+  const desenhar = () => {
+    caixa.innerHTML = `<h2>${nota.nome} com o ${dedoDe(nota)}${feitas[nota.n + "-" + nota.casa] ? " ✓" : ""}</h2>
+      <ol class="series">${NOTAS_ESQ.map(tom).map(c => `<li><button data-nota="${c.n}-${c.casa}" ${c === nota ? "aria-current=true" : ""}>${c.nome}<small> ${c.n}.ª, casa ${c.casa}</small></button></li>`).join("")}</ol>
+      <p>Toca uma vez, deixa soar e espera pela resposta. Sem batida e sem pressa.</p>
+      <div class="saiu" id="saiu" aria-live="polite"></div><p id="ouvi" class="nota"></p>
+      <div class="vibra-box"><div class="vibra-topo"><b>Quanto tempo soou</b><small id="legenda" hidden>o risco é a tua melhor</small><span id="soou"></span></div>
+        <div class="vibra-barra"><i id="barraSoou"></i><b id="marcaMelhor" hidden></b></div></div>
+      <div class="linha"><button class="bt leve" id="ouvirMinha" disabled>Ouvir esta</button><button class="bt leve" id="ouvirMelhor" disabled>Ouvir a melhor</button></div>
+      <div class="contas miudas" id="contas"></div>
+      <div class="linha"><button class="bt" id="ligar">Começar</button></div>${barraMicro}`;
+    caixa.querySelectorAll("[data-nota]").forEach(b => b.onclick = () => { pararEscuta(); nota = tom(b.dataset.nota); minha = melhor = null; desenhar(); pronto(); });
+    $("#ouvirMinha").onclick = () => tocarMinha(minha);
+    $("#ouvirMelhor").onclick = () => tocarMinha(melhor);
+    $("#ligar").onclick = comecar;
+    mostrarContas([]);
+  };
+  const tocarMinha = g => { if (g) { Micro.calar(); vibrar(nota.n); Micro.repetir(g.x, g.sr); } };
+  const pronto = () => {
+    const b = $("#ligar"); if (!b) return;
+    modoTocar(false); b.textContent = "Começar"; b.classList.remove("leve"); b.parentNode.classList.remove("fixos"); marcar(nota, "prepara");
+    dizer("Sala do som limpo", `Vês se o ${nota.nome} sai bem e ouves como ele soou.`);
+  };
+  const pedir = () => dizer(`Toca o ${nota.nome}`, `${nota.n}.ª corda, casa ${nota.casa}, com o ${dedoDe(nota)}. Deixa soar.`);
+
+  async function comecar() {
+    if (escuta || banda) return pararEscuta();
+    const r = [], limpas = []; // limpas: a aspereza das que saíram limpas
+    let mas = 0;
+    minha = melhor = null; mostrarContas([]);
+    const ligou = await ouvir(sr => { const c = new Som.ColetorDeToques(sr, () => { sinal("espera", "a ouvir", 0, "…"); vibrar(nota.n); }, (x, ini) => {
+      if (!escuta) return;
+      const a = Som.avaliarNota(x, sr, ini, nota, solta()), conta = a.saiu !== "duvida" && a.saiu !== "outra";
+      let titulo = DIZ[a.saiu][0], dica = "";
+      if (a.saiu === "limpa") {
+        const tipica = [...limpas].sort((p, q) => p - q)[limpas.length >> 1];
+        const aspera = limpas.length >= 3 && a.aspero > tipica + 7;
+        limpas.push(a.aspero); mas = 0;
+        dica = aspera ? "Aguentou bem, mas veio mais áspera do que as outras. Carrega em Ouvir esta: se zumbe, chega o dedo ao ferro." : "Está boa. Repara no som e tenta fazer outra igual.";
+        if (aspera) titulo = "Limpa, mas áspera";
+      } else if (a.saiu === "curta") dica = "Soou, mas calou-se cedo. Mantém o dedo a carregar até ao fim.";
+      else if (a.saiu === "abafada") dica = TENTA()[mas++ % 3];
+      else if (a.saiu === "solta") dica = `Ouvi o ${solta().nome}: o dedo não carregou a corda. ${TENTA()[1]}`;
+      else if (a.saiu === "outra") dica = `Vê se estás na ${nota.n}.ª corda, casa ${nota.casa}. Não conta.`;
+      else dica = "Pode ter sido um barulho. Não conta, toca outra vez.";
+      sinal(DIZ[a.saiu][1], DIZ[a.saiu][0], 1500);
+      $("#saiu").textContent = titulo; $("#saiu").className = "saiu " + (a.saiu === "limpa" ? "limpa" : conta && a.saiu !== "curta" ? "mal" : "");
+      $("#ouvi").textContent = dica;
+      if (!conta) return;
+      minha = { x, sr, soou: a.saiu === "solta" ? 0 : a.soou };
+      if (a.saiu === "limpa" && (!melhor || a.soou > melhor.soou)) melhor = minha;
+      $("#soou").textContent = a.saiu === "solta" ? "" : segundos(a.soou);
+      $("#barraSoou").style.width = pct(minha.soou) + "%"; $("#barraSoou").className = a.saiu === "limpa" ? "calou" : "vibra";
+      $("#marcaMelhor").hidden = $("#legenda").hidden = !melhor; if (melhor) $("#marcaMelhor").style.left = `calc(${pct(melhor.soou)}% - 3px)`;
+      $("#ouvirMinha").disabled = false; $("#ouvirMelhor").disabled = !melhor || melhor === minha;
+      r.push(a.saiu === "limpa"); mostrarContas(r);
+      const chave = nota.n + "-" + nota.casa;
+      if (r.length >= DE && r.slice(-DE).filter(Boolean).length >= PRECISA && !feitas[chave]) {
+        feitas[chave] = true; guardar();
+        dizer(`O ${nota.nome} já te sai limpo`, `${PRECISA} ou mais limpas nas últimas ${DE}. Podes continuar, ou parar e escolher outra nota.`);
+      }
+    }); return b => c.receber(b); }, pronto);
+    if (!ligou || !escuta) return;
+    const b = $("#ligar"); b.textContent = "Parar"; b.classList.add("leve"); b.parentNode.classList.add("fixos");
+    modoTocar(true); marcar(nota, "alvo"); pedir(); $("#ouvi").textContent = "";
+  }
+
+  verBraco(true); desenhar(); pronto();
+}

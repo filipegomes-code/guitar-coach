@@ -366,6 +366,87 @@ const Som = (() => {
     return Math.sqrt(soma);
   }
 
-  return { Afinador, freqDeMidi, midiDeFreq, nomeDeMidi, cents, rms, energia, medirAltura, DetetorDeNotas, PARAM };
+  /* ---------- Sala do som limpo: uma nota de cada vez, como saiu? ----------
+     Uma corda mal carregada quase não soa: perde o som em menos de 0,15 s. Bem carregada aguenta mais do dobro. É isso que se mede,
+     só na altura da nota, para o barulho do quarto não contar. O zumbido põe som acima dos 3 kHz, mas o limite muda com a guitarra e o micro:
+     por isso só se compara com as notas anteriores da mesma pessoa. */
+  const JANELA = 4096;
+  /* x: a gravação; ini: a amostra do ataque; alvo: { freq }, solta: { freq } da mesma corda */
+  function avaliarNota(x, sr, ini, alvo, solta) {
+    const [morta, curta] = solta.freq > 300 ? [0.13, 0.19] : [0.15, 0.24]; // a 1.ª corda dura sempre menos
+    const em = t => x.subarray(ini + Math.round(t * sr), ini + Math.round(t * sr) + JANELA);
+    const altura = [0.05, 0.1, 0.18].map(t => em(t)).filter(j => j.length === JANELA).map(j => medirAltura(j, sr)).filter(Boolean);
+    const quantas = f => altura.filter(a => Math.abs(cents(a.freq, f)) < 60).length;
+    const certa = quantas(alvo.freq), aberta = quantas(solta.freq);
+    const f = aberta > certa ? solta.freq : alvo.freq;
+    const antes = x.subarray(Math.max(0, ini - JANELA - 1024), Math.max(0, ini - 1024));
+    const fundo = antes.length === JANELA ? energia(antes, sr, f) : 0;
+    const e = t => { const j = em(t); return j.length < JANELA ? null : Math.sqrt(Math.max(1e-12, energia(j, sr, f) ** 2 - fundo ** 2)); };
+    const forte = e(0.03);
+    let dez = null, vinte = null, t = 0.03;
+    for (; t < 1.6 && vinte === null; t += 0.02) {
+      const v = e(t);
+      if (v === null) break;
+      const cai = 20 * Math.log10(forte / v);
+      if (dez === null && cai >= 10) dez = t;
+      if (cai >= 20) vinte = t;
+    }
+    const soou = vinte ?? t;
+    let saiu;
+    if (forte < fundo * 2) saiu = "duvida";
+    else if (aberta > certa) saiu = "solta";
+    else if (!certa && altura.length >= 2) saiu = "outra";
+    else if (dez !== null && dez <= morta) saiu = "abafada";
+    else if (!certa) saiu = "duvida";
+    else saiu = dez !== null && dez < curta ? "curta" : "limpa";
+    return { saiu, soou, dez, aspero: aspereza(em(0.12), antes, sr), freq: altura[0]?.freq };
+  }
+  /* Quanto som há acima dos 3 kHz, em dB, comparado com o resto da nota e já sem o barulho que lá estava antes */
+  function aspereza(j, antes, sr) {
+    if (j.length < JANELA) return null;
+    const A = espectro(j, JANELA), F = antes.length === JANELA ? espectro(antes, JANELA) : null, bin = sr / JANELA;
+    let agudo = 0, resto = 0;
+    for (let i = Math.ceil(150 / bin); i * bin < 7000; i++) {
+      const v = Math.max(0, A[i] ** 2 - (F ? 2 * F[i] ** 2 : 0));
+      if (i * bin >= 3000) agudo += v; else resto += v;
+    }
+    return 10 * Math.log10((agudo + 1e-14) / (resto + 1e-14));
+  }
+
+  /* Recebe o som do micro e, por cada toque, entrega a gravação e onde ele começa. aoTocar avisa logo no ataque. */
+  class ColetorDeToques {
+    constructor(sr, aoTocar, aoAcabar, dura = 1.7) {
+      Object.assign(this, { sr, aoTocar, aoAcabar, dura: Math.round(dura * sr) });
+      this.x = new Float32Array(Math.round(4 * sr)); this.n = 0; // n: amostras recebidas desde o início
+      this.niveis = []; this.toque = null; this.picos = [];
+    }
+    receber(b) {
+      this.x.copyWithin(0, b.length); this.x.set(b, this.x.length - b.length); this.n += b.length;
+      const r = rms(b), l = this.niveis, calmo = l.length ? Math.min(...l.slice(-6)) : r, ultimo = l.length ? l[l.length - 1] : r;
+      l.push(r); if (l.length > 12) l.shift();
+      const fraco = this.picos.length ? [...this.picos].sort((p, q) => p - q)[this.picos.length >> 1] * 0.2 : 0;
+      const t = this.toque, desde = t ? this.n - b.length - t.n : Infinity;
+      if (l.length > 4 && r > Math.max(0.003, fraco) && r > calmo * 2.5 && r > ultimo * 1.6 && desde > this.sr * 0.12) {
+        if (!t || desde > this.sr * 0.6) { if (t) this.fechar(); this.novo(b, r); this.aoTocar(); }
+        else if (r > t.pico) this.novo(b, r); // o de antes era só o dedo a pousar na corda
+      } else if (t) {
+        if (desde < this.sr * 0.1) t.pico = Math.max(t.pico, r);
+        if (this.n - t.n >= this.dura) this.fechar();
+      }
+    }
+    novo(b, r) {
+      let p = 0, i = 0;
+      for (const v of b) p = Math.max(p, Math.abs(v));
+      while (i < b.length && Math.abs(b[i]) < p * 0.3) i++;
+      this.toque = { n: this.n - b.length + i, pico: r };
+    }
+    fechar() {
+      const t = this.toque, ini = this.x.length - (this.n - t.n), de = Math.max(0, ini - Math.round(0.15 * this.sr));
+      this.toque = null; this.picos.push(t.pico); if (this.picos.length > 7) this.picos.shift();
+      this.aoAcabar(this.x.slice(de), ini - de);
+    }
+  }
+
+  return { Afinador, freqDeMidi, midiDeFreq, nomeDeMidi, cents, rms, energia, medirAltura, DetetorDeNotas, avaliarNota, ColetorDeToques, PARAM };
 })();
 if (typeof module !== "undefined") module.exports = Som;
