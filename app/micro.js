@@ -120,6 +120,15 @@ const Micro = (() => {
     surdoAte = performance.now() + 2000;
     soar(c);
   }
+  /* Devolve à pessoa a nota que ela tocou, no mesmo volume para todas. O micro fica surdo enquanto soa. */
+  async function repetir(x, sr) {
+    const c = await contexto(), b = c.createBuffer(1, x.length, sr), y = b.getChannelData(0);
+    let pico = 1e-6;
+    for (const v of x) pico = Math.max(pico, Math.abs(v));
+    for (let i = 0; i < x.length; i++) y[i] = x[i] * 0.7 / pico * Math.min(1, i / 200, (x.length - i) / 2000);
+    surdoAte = performance.now() + b.duration * 1000 + 300;
+    const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); marcar(s, c.currentTime);
+  }
   /* No primeiro clique em qualquer sítio: ligar o áudio e fazer as cordas, para estarem prontas quando forem precisas */
   async function aquecer(freqs) {
     await contexto();
@@ -158,5 +167,5 @@ const Micro = (() => {
     if (n === "SemSuporte") return "Este browser não deixa usar o microfone aqui. Abre a app no Chrome ou no Edge.";
     return "Não consegui ligar o microfone (" + (n || e) + "). Tenta outra vez.";
   }
-  return { ligar, desligar, micros, atual, tocar, aquecer, retomar, explicarErro, preparar: contexto, agora, agoraOuvido, nota, tique, calar };
+  return { ligar, desligar, micros, atual, tocar, repetir, aquecer, retomar, explicarErro, preparar: contexto, agora, agoraOuvido, nota, tique, calar };
 })();

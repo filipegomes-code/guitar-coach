@@ -806,6 +806,8 @@ const ecras = {
     vista.insertAdjacentHTML("beforeend", `<section class="pilha"><h2>Treinos à parte</h2><ol class="passos">${cartaoMedida()}
       <li><h3>Sala do ×: parar uma corda</h3>
         <p>Não percebes o × ou a corda continua a vibrar? Treina aqui passo a passo com barra de vibração ao vivo.</p><a class="bt leve" href="#aula-abafar">Abrir a sala</a></li>
+      <li><h3>Sala do som limpo</h3>
+        <p>Tocas uma nota com a mão esquerda e vês se saiu limpa ou abafada. Podes ouvir a tua.</p><a class="bt leve" href="#aula-som-limpo">Abrir a sala</a></li>
       <li><h3>Sala Si e Sol</h3>
         <p>Ouves uma das duas e dizes qual foi. Só de ouvido, sem guitarra.</p><a class="bt leve" href="#aula-si-sol">Abrir a sala</a></li></ol></section>`);
   },
@@ -1022,6 +1024,7 @@ const ecras = {
   "aula-medida": () => aMedida(),
   "aula-si-sol": () => salaSiSol(), // o nome começa por "aula" para o menu marcar o Percurso
   "aula-abafar": () => salaAbafar(),
+  "aula-som-limpo": () => salaSomLimpo(),
 
   /* ---------- Progresso ---------- */
   progresso() {
@@ -1641,7 +1644,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: o passo do aquecimento, { 
       ${aquece ? `<p class="passo-aquecer"><b>Aquecimento, ${aquece.i + 1} de ${aquece.n}:</b> ${PASSOS_AQUECER[aquece.tipo][0].toLowerCase()} (${A.nome})</p>` : `<ol class="series">${SERIES.map((x, i) => `<li><button data-s="${i}" ${i > dados.feito[id] ? "disabled" : ""} ${i === serie ? "aria-current=true" : ""}>${x.curto}${x.extra ? " (extra)" : ""}</button></li>`).join("")}</ol>`}
       ${!aberta ? `<p>Primeiro acaba a ${!aula0Feita() ? "Aula 0: assinala a postura e aprende os nomes das três cordas finas" : AULAS[A.antes].nome}.</p><a class="bt" href="#${!aula0Feita() ? "aula0" : A.antes}">Abrir a ${!aula0Feita() ? "Aula 0" : AULAS[A.antes].nome}</a>`
       : `<p>${s.texto} ${regra}</p>
-        ${s.dedoDepois ? desenhoDedo(s.dedoDepois) : ""}${s.dedoDepois === "fica" ? `<button class="bt leve" id="verDobrar">O dedo bate na corda do Si?</button>` : ""}${s.mao ? `<button class="bt leve" id="verMao">Como ponho a mão?</button>` : ""}${s.contar ? "" : ondeCarregar(s)}${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
+        ${s.dedoDepois ? desenhoDedo(s.dedoDepois) : ""}${s.dedoDepois === "fica" ? `<button class="bt leve" id="verDobrar">O dedo bate na corda do Si?</button>` : ""}${s.mao ? `<button class="bt leve" id="verMao">Como ponho a mão?</button><a class="bt leve" id="verLimpo" href="#aula-som-limpo">A nota soa mal?</a>` : ""}${s.contar ? "" : ondeCarregar(s)}${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
         <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
         ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
         <div class="linha"><button class="bt" id="ligar">Começar</button><button class="bt" id="pausa" hidden>Pausa</button>${s.contar ? `</div>${opcaoNumeros()}` : `<button class="bt leve" id="recomecar" hidden>Voltar ao início</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${s.pauta ? opcaoNumeros() : ""}${s.pauta && !s.melodia ? `<div id="opcaoVoz"></div>` : ""}${barraMicro}`}
