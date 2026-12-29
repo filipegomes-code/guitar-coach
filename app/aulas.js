@@ -206,15 +206,21 @@ const Aulas = (() => {
   const MAPA4 = [0, 1, 2, 3, 5, 7, 8, 9, 10];
   const paraVersao4 = feito => ({ ...feito, aula6: MAPA4[Math.min(feito.aula6 || 0, MAPA4.length - 1)] });
 
-  /* Aquecimento: das séries já passadas, a que custou mais; sem falhas, a última. */
-  function aquecer(aulas, feito, falhas) {
-    let melhor = null;
-    for (const [aula, series] of Object.entries(aulas)) series.slice(0, feito[aula]).forEach((s, serie) => {
-      if (s.livre || s.contar || s.melodia) return;
-      const n = falhas[s.id] || 0;
-      if (!melhor || n >= melhor.n) melhor = { aula, serie, n };
-    });
-    return melhor;
+  /* Aquecimento, do mais fácil para o mais difícil, só com séries já passadas:
+     "acordar" (cordas soltas das primeiras aulas), "relembrar" (de uma aula anterior, a que não se toca há mais tempo)
+     e no fim "custou" (a que teve mais falhas; sem falhas, "ultima", a mais recente). Com poucas séries passadas, dá menos passos. */
+  const ACORDAR = ["mi", "si", "sol", "dois", "batida", "no1"];
+  function aquecer(aulas, feito, falhas, tocado) {
+    const nomes = Object.keys(aulas), agora = nomes.findIndex(a => feito[a] < precisas(aulas[a]));
+    const l = nomes.flatMap((aula, k) => aulas[aula].slice(0, feito[aula]).map((s, serie) => ({ aula, k, serie, s, id: s.id })))
+      .filter(({ s }) => !s.livre && !s.contar && !s.melodia);
+    if (!l.length) return [];
+    const n = x => falhas[x.id] || 0, dificil = l.reduce((a, b) => n(b) >= n(a) ? b : a);
+    const antigo = c => c.filter(x => x !== dificil).reduce((a, b) => !a || (tocado[b.id] || "") < (tocado[a.id] || "") ? b : a, null);
+    const facil = antigo(l.filter(x => ACORDAR.includes(x.id)));
+    const deAntes = antigo(l.filter(x => !ACORDAR.includes(x.id) && (agora < 0 || x.k < agora) && !(x.s.minimo > 24)));
+    return [[facil, "acordar"], [deAntes, "relembrar"], [dificil, n(dificil) ? "custou" : "ultima"]].filter(([x]) => x)
+      .map(([{ aula, serie, id }, tipo]) => ({ aula, serie, id, tipo }));
   }
 
   /* ---------- Treino à medida ----------

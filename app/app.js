@@ -35,7 +35,7 @@ const conhecidas = s => comEsquerda(s) ? [...CORDAS, ...NOTAS_ESQ.map(tom)] : CO
 /* ---------- Dados guardados neste browser ---------- */
 const CHAVE = "guitar-coach-1";
 const VAZIO = () => ({ postura: [], nomes: false, nomesFase: 0, feito: null, afinadoEm: 0, atraso: 0.08, voz: true, numeros: true, cordas: {}, notas: {}, dias: [], micro: "",
-  falhas: {}, aquecido: "", treino: { dia: "", s: 0 } });
+  falhas: {}, tocado: {}, aquecido: "", aquece: { dia: "", passos: [], i: 0 }, treino: { dia: "", s: 0 } });
 let dados = VAZIO();
 try { dados = { ...dados, ...JSON.parse(localStorage.getItem(CHAVE) || "{}") }; } catch {}
 dados.feito ||= { aula1: Aulas.daVersao1(dados.series), aula2: 0, aula3: 0 };
@@ -732,25 +732,51 @@ function treinou(segundos) {
   dados.treino.s += segundos; guardar();
 }
 const jaChega = () => dados.treino.dia === hoje() && dados.treino.s >= CHEGA;
+/* O aquecimento de hoje: { passos, i }. Fica escolhido quando se começa, para não mudar a meio. */
 function aquecimento() {
   if (dados.aquecido === hoje() || !dados.dias.some(d => d < hoje())) return null;
-  return Aulas.aquecer(Object.fromEntries(Object.entries(AULAS).map(([id, a]) => [id, a.series])), dados.feito, dados.falhas);
+  const { dia, passos, i } = dados.aquece, serve = x => PASSOS_AQUECER[x?.tipo] && AULAS[x.aula]?.series[x.serie]?.id === x.id && x.serie < dados.feito[x.aula];
+  if (dia === hoje() && passos[i] && passos.every(serve)) return { passos, i };
+  const novos = Aulas.aquecer(Object.fromEntries(Object.entries(AULAS).map(([id, a]) => [id, a.series])), dados.feito, dados.falhas, dados.tocado);
+  return novos.length ? { passos: novos, i: 0 } : null;
+}
+const PASSOS_AQUECER = {
+  acordar: ["Acordar as mãos", "É fácil. Vai com calma."],
+  relembrar: ["Relembrar", "É de uma aula anterior, para não te esqueceres."],
+  custou: ["O que te custou mais", "Agora que já tens as mãos quentes."],
+  ultima: ["O mais recente", "Agora que já tens as mãos quentes."],
+};
+const nomeDoPasso = x => `"${AULAS[x.aula].series[x.serie].curto}", da ${AULAS[x.aula].nome}`;
+const aulaDeHoje = () => !aula0Feita() ? "aula0" : Object.keys(AULAS).find(id => !aulaFeita(id)) || "progresso";
+/* Abre um passo. arranque: "conta" (começa sozinho daí a uns segundos), "ja" ou nada (espera pelo Começar). Depois do último, acaba. */
+function passoDoAquecer(i, arranque, extra = "") {
+  const { passos } = dados.aquece;
+  clearTimeout(relogioDemo); pararDemosAbafar();
+  pararEscuta(!!arranque); modoTocar(false); marcar(0);
+  dados.aquece.i = i;
+  if (i >= passos.length) { dados.aquecido = hoje(); guardar(); location.hash = "percurso"; return; }
+  guardar();
+  aula(passos[i].aula, { ...passos[i], i, n: passos.length, arranque, extra });
+  scrollTo(0, 0);
 }
 const ecras = {
   percurso() {
-    const passo = !aula0Feita() ? "aula0" : Object.keys(AULAS).find(id => !aulaFeita(id)) || "progresso";
+    const passo = aulaDeHoje();
     dizer("Aprende as cordas, uma de cada vez", "Toca numa corda do ecrã para a ouvires. A de cima é a mais grossa, tal como a vês quando tens a guitarra ao colo.");
     const li = (id, nome, texto, feito, estado) => `<li><h3>${nome}</h3><p>${texto} ${feito ? `<span class="feito">Feita.</span>` : estado || ""}</p>
       <a class="bt ${id === passo ? "" : "leve"}" href="#${id}">${feito ? "Rever" : "Abrir"} ${nome === "Afinador" ? "o afinador" : "a " + nome}</a></li>`;
     const q = aquecimento();
     vista.innerHTML = `<section class="pilha"><h2>O teu percurso</h2>
       ${jaChega() ? `<p class="ajuda">Por hoje chega. Amanhã a mão já se lembra melhor. Se te apetecer, podes continuar.</p>`
-      : q ? `<div class="ajuda"><p><b>Primeiro aquece.</b> ${q.n ? "O que te custou mais foi" : "Começa por"} "${AULAS[q.aula].series[q.serie].curto}", da ${AULAS[q.aula].nome}.</p><a class="bt" href="#aquecer">Aquecer</a></div>`
+      : q ? `<div class="ajuda"><p><b>Primeiro aquece.</b> ${q.passos.length > 1 ? "São 2 a 3 minutos, do mais fácil para o mais difícil:" : ""}</p>
+        <ol class="aquecer">${q.passos.map((x, i) => `<li class="${i < q.i ? "feito" : ""}"><b>${PASSOS_AQUECER[x.tipo][0]}:</b> ${nomeDoPasso(x)}</li>`).join("")}</ol>
+        <div class="linha"><a class="bt" href="#aquecer">${q.i ? "Continuar a aquecer" : "Aquecer"}</a><button class="bt leve" id="hojeNao">Hoje não</button></div></div>`
       : `<p class="nota">10 a 15 minutos por dia valem mais do que muito tempo num dia só.</p>`}<ol class="passos">
       ${li("aula0", "Aula 0", "Como te sentas, como seguras a guitarra e como se chamam as cordas.", aula0Feita())}
       ${li("afinador", "Afinador", "Afina sempre antes de tocar. Cordas de nylon novas desafinam muito nos primeiros dias.")}
       ${Object.entries(AULAS).map(([id, a]) => li(id, a.nome, a.resumo, aulaFeita(id), dados.feito[id] ? `Vais na série ${dados.feito[id] + 1} de ${Aulas.precisas(a.series)}.` : "")).join("")}
     </ol></section>`;
+    if ($("#hojeNao")) $("#hojeNao").onclick = () => { dados.aquecido = hoje(); guardar(); ecras.percurso(); };
     vista.insertAdjacentHTML("beforeend", `<section class="pilha"><h2>Treinos à parte</h2><ol class="passos">${cartaoMedida()}
       <li><h3>Sala do ×: parar uma corda</h3>
         <p>Não percebes o × ou a corda continua a vibrar? Treina aqui passo a passo com barra de vibração ao vivo.</p><a class="bt leve" href="#aula-abafar">Abrir a sala</a></li>
@@ -961,7 +987,8 @@ const ecras = {
   aquecer() {
     const q = aquecimento();
     if (!q) { location.replace("#percurso"); return; }
-    aula(q.aula, q.serie);
+    dados.aquece = { dia: hoje(), ...q };
+    passoDoAquecer(q.i);
   },
   aula1: () => aula("aula1"), aula2: () => aula("aula2"), aula3: () => aula("aula3"),
   aula4: () => aula("aula4"), aula5: () => aula("aula5"), aula6: () => aula("aula6"),
@@ -1520,14 +1547,14 @@ async function tocarPauta(s, bpm, modo, aoFim, desde = 0, aoFalhar = () => {}) {
   } };
 }
 
-function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que se aquece hoje
+function aula(id, aquece, A = AULAS[id]) { // aquece: o passo do aquecimento, { serie, tipo, i, n, arranque, extra }
   const SERIES = A.series, feita = () => dados.feito[id] >= Aulas.precisas(SERIES);
   const aberta = dados.feito[id] > 0 || (aula0Feita() && (!A.antes || aulaFeita(A.antes)));
-  let serie = aquece ?? Math.min(dados.feito[id], SERIES.length - 1), devagar = 1, desde = 0, repetidas = 0, antesFeita = null; // desde: compasso em que ficou
+  let serie = aquece?.serie ?? Math.min(dados.feito[id], SERIES.length - 1), devagar = 1, desde = 0, repetidas = 0, antesFeita = null; // desde: compasso em que ficou
   let desdeQuando = 0; // quando ligou o microfone
   const somarTreino = () => { if (desdeQuando) treinou((Date.now() - desdeQuando) / 1000); desdeQuando = 0; };
   const falhou = () => { const k = SERIES[serie].id; dados.falhas[k] = (dados.falhas[k] || 0) + 1; };
-  if (aquece === undefined) dizer(A.titulo, A.intro); else dizer(`Aquecimento: ${SERIES[serie].curto}`, "Uma série que já conheces, para acordar a mão.");
+  if (!aquece) dizer(A.titulo, A.intro); else dizer(PASSOS_AQUECER[aquece.tipo][0], aquece.n > 1 ? PASSOS_AQUECER[aquece.tipo][1] : "Vai com calma, para acordar as mãos.");
   vista.innerHTML = `<div class="duas"><section class="pilha" id="exercicio"></section>${A.lado()}</div>
     ${A.videos.length ? `<section class="duas">${A.videos.map(video).join("")}</section>` : ""}`;
   iniciarDemosAbafar();
@@ -1578,20 +1605,25 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
   const desenhar = () => {
     const s = SERIES[serie];
     verBraco(!s.contar && comEsquerda(s)); mostrarAmostra(s);
-    const regra = s.livre || s.contar ? "" : s.melodia ? "Passas com três em cada quatro notas certas, das que eu ouvir." : s.pauta ? `Toca até ao fim, mesmo que te enganes. No fim escolhes se queres repetir ou seguir.` : `Passas com ${s.minimo} toques certos, se ${Aulas.PRECISA} dos últimos ${Aulas.JANELA} também o forem.`;
+    const regra = aquece ? (s.pauta ? "Toca até ao fim, mesmo que te enganes." : `São ${s.minimo} toques. Se te enganares, segue na mesma.`) : s.livre || s.contar ? "" : s.melodia ? "Passas com três em cada quatro notas certas, das que eu ouvir." : s.pauta ? `Toca até ao fim, mesmo que te enganes. No fim escolhes se queres repetir ou seguir.` : `Passas com ${s.minimo} toques certos, se ${Aulas.PRECISA} dos últimos ${Aulas.JANELA} também o forem.`;
     caixa.innerHTML = `<h2>${s.titulo}</h2>
-      <ol class="series">${SERIES.map((x, i) => `<li><button data-s="${i}" ${i > dados.feito[id] ? "disabled" : ""} ${i === serie ? "aria-current=true" : ""}>${x.curto}${x.extra ? " (extra)" : ""}</button></li>`).join("")}</ol>
+      ${aquece ? `<p class="passo-aquecer"><b>Aquecimento, ${aquece.i + 1} de ${aquece.n}:</b> ${PASSOS_AQUECER[aquece.tipo][0].toLowerCase()} (${A.nome})</p>` : `<ol class="series">${SERIES.map((x, i) => `<li><button data-s="${i}" ${i > dados.feito[id] ? "disabled" : ""} ${i === serie ? "aria-current=true" : ""}>${x.curto}${x.extra ? " (extra)" : ""}</button></li>`).join("")}</ol>`}
       ${!aberta ? `<p>Primeiro acaba a ${!aula0Feita() ? "Aula 0: assinala a postura e aprende os nomes das três cordas finas" : AULAS[A.antes].nome}.</p><a class="bt" href="#${!aula0Feita() ? "aula0" : A.antes}">Abrir a ${!aula0Feita() ? "Aula 0" : AULAS[A.antes].nome}</a>`
       : `<p>${s.texto} ${regra}</p>
         ${s.dedoDepois ? desenhoDedo(s.dedoDepois) : ""}${s.dedoDepois === "fica" ? `<button class="bt leve" id="verDobrar">O dedo bate na corda do Si?</button>` : ""}${s.contar ? "" : ondeCarregar(s)}${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
         <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
         ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
         <div class="linha"><button class="bt" id="ligar">Começar</button><button class="bt" id="pausa" hidden>Pausa</button>${s.contar ? `</div>${opcaoNumeros()}` : `<button class="bt leve" id="recomecar" hidden>Voltar ao início</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${s.pauta ? opcaoNumeros() : ""}${s.pauta && !s.melodia ? `<div id="opcaoVoz"></div>` : ""}${barraMicro}`}
+        ${aquece ? `<div class="linha saltar"><button class="bt leve" id="saltarPasso">Saltar este</button><button class="bt leve" id="saltarTudo">Saltar o aquecimento</button></div>` : ""}
         <p class="nota">${A.nota}</p>`}`;
     caixa.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ir(+b.dataset.s));
     if (!aberta) return;
     $("#ligar").onclick = comecar;
     $("#pausa").onclick = pausa;
+    if (aquece) {
+      $("#saltarPasso").onclick = () => passoDoAquecer(aquece.i + 1);
+      $("#saltarTudo").onclick = () => passoDoAquecer(aquece.n);
+    }
     if ($("#verDobrar")) $("#verDobrar").onclick = () => $("#dobrar").scrollIntoView({ behavior: "smooth" });
     if ($("#numeros")) $("#numeros").onchange = e => { dados.numeros = e.target.checked; guardar(); if ($("#contagem")) { $("#contagem").hidden = !dados.numeros; $("#pauta").classList.toggle("sem-numeros", !dados.numeros); } };
     if (s.contar) return;
@@ -1633,7 +1665,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
   };
   /* No fim, com enganos, quem decide é a pessoa: repetir ou seguir. O exercício já fica feito. */
   const escolher = texto => {
-    somarTreino();
+    somarTreino(); dados.tocado[SERIES[serie].id] = hoje();
     antesFeita ??= feita(); // para ainda se dizer "Aula feita" quando carregar em Seguir
     dados.feito[id] = Math.max(dados.feito[id], serie + 1); guardar();
     pararEscuta(); atalho();
@@ -1646,14 +1678,17 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     falar("Chegaste ao fim.");
   };
   const passar = (extra, escolheu) => {
-    somarTreino();
+    somarTreino(); dados.tocado[SERIES[serie].id] = hoje();
     const antes = antesFeita ?? feita();
     dados.feito[id] = Math.max(dados.feito[id], serie + 1); guardar();
-    if (aquece === serie) {
-      const k = SERIES[serie].id;
-      dados.aquecido = hoje(); dados.falhas[k] = Math.floor((dados.falhas[k] || 0) / 2); guardar();
-      pararEscuta(); desenhar(); aquece = undefined;
-      dizer("Aquecimento feito", `${extra} <a href="#percurso">Seguir para a aula de hoje</a>.`);
+    if (aquece) {
+      if (aquece.tipo === "custou") { const k = SERIES[serie].id; dados.falhas[k] = Math.floor((dados.falhas[k] || 0) / 2); }
+      const { i, n } = aquece;
+      if (i + 1 < n) return passoDoAquecer(i + 1, "conta", extra);
+      dados.aquecido = hoje(); guardar();
+      pararEscuta(); aquece = undefined; desenhar();
+      const vais = aulaDeHoje();
+      dizer("Aquecimento feito", `${extra} <a class="bt" href="#${vais}">${AULAS[vais] ? `Ir para a ${AULAS[vais].nome}` : "Seguir"}</a>`);
       return sinal("certo", "Já aqueceste");
     }
     const proxima = SERIES[serie + 1], acabou = !antes && feita();
@@ -1783,6 +1818,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     let porAfinar = s.livre || Date.now() - dados.afinadoEm < MEIA_HORA ? [] : usa.map(corda);
     let dedoNoBraco = null, r = [], estranhas = 0, passo = 0, dedo = 0, alvo, anterior = null, aoTocar = null, aTocar = false;
 
+    let seguidas = 0; // enganos seguidos na mesma nota
     let trocas = 0; // Si em vez de Sol, ou ao contrário
     const pedir = extra => {
       if (s.livre) {
@@ -1823,7 +1859,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
             q.porOuvir && `Não ouvi ${q.porOuvir === 1 ? "uma nota" : q.porOuvir + " notas"}, por isso não sei se ${q.porOuvir === 1 ? "saiu" : "saíram"} bem.`,
           ].filter(Boolean);
           const texto = partes.join(" ") || "Tudo certo à primeira.";
-          if (q.erradas || tortos) return escolher(texto);
+          if ((q.erradas || tortos) && !aquece) return escolher(texto);
           passar(texto);
           return falar("Passaste.");
         }
@@ -1910,10 +1946,12 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
           : !alvo.casa ? "Tira o dedo da corda." : !ouvida.casa ? "A corda não ficou carregada: põe a ponta do dedo encostada ao ferro." : `O ${alvo.nome} é na casa ${alvo.casa}.`}`;
       }
       guardar(); mostrar(r);
-      if (Aulas.passou(r, s.minimo)) return passar(`${r.filter(Boolean).length} certas em ${r.length} toques.`);
+      if (aquece ? r.length >= s.minimo : Aulas.passou(r, s.minimo)) return passar(`${r.filter(Boolean).length} certas em ${r.length} toques.`);
       if (trocas >= 3) ajudar("Andas a trocar o Si com o Sol, e é muito comum. Há uma sala para as distinguires de ouvido.", "Ir para a sala Si e Sol", () => { location.hash = "aula-si-sol"; });
       else if (!Aulas.estaACustar(r)) ajudar();
-      else if (serie > 1) ajudar("Isto está a custar, e é normal. Volta um passo atrás por um bocado.", `Voltar a "${SERIES[serie - 1].curto}"`, () => ir(serie - 1));
+      else if (serie > 1 && !aquece) ajudar("Isto está a custar, e é normal. Volta um passo atrás por um bocado.", `Voltar a "${SERIES[serie - 1].curto}"`, () => ir(serie - 1));
+      seguidas = certa ? 0 : seguidas + 1;
+      if (aquece && seguidas === 2) { seguidas = 0; passo++; anterior = null; return pedir(); } // a aquecer não se fica preso numa nota
       if (certa) return pedir();
       marcar(alvo, "alvo", ouvida, 0, dedoNoBraco); dizer(`Outra vez: toca ${rotulo(alvo)}`, comDedo());
     };
@@ -1933,6 +1971,11 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: índice da série com que 
     if (porAfinar.length) pedirAfinacao(); else arrancar();
   }
   desenhar();
+  if (aquece?.arranque === "ja") comecar();
+  if (aquece?.arranque === "conta") {
+    const { i, n, tipo, extra } = aquece, [nome, porque] = PASSOS_AQUECER[tipo];
+    seguir(10, `${i + 1} de ${n}: ${nome.toLowerCase()}`, `${extra} A seguir: ${SERIES[serie].titulo}. ${porque}`, () => passoDoAquecer(i - 1, "ja"));
+  }
 }
 
 /* Chegou por um link com o progresso de outro browser */
