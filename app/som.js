@@ -63,10 +63,16 @@ const Som = (() => {
     return mag;
   }
 
-  const PARAM = { harmonia: 0.6, fluxo: 0.06, media: 2, nivel: 0.0002, comp: 120, outro: 0.8, repete: 0.22, parte: 0.6, cresce: 0.2 };
+  const PARAM = { harmonia: 0.6, fluxo: 0.06, media: 2, nivel: 0.0002, comp: 120, outro: 0.8, repete: 0.22, parte: 0.6, cresce: 0.2, grossa: 0.45 };
 
   /* Que nota entrou? Compara o som depois do toque com o de antes. */
-  function identificar(antes, depois, sr, anterior) {
+  function identificar(antes, depois, sr, anterior, soGrossas) {
+    const nota = comparar(antes, depois, sr, anterior);
+    // Exercício só do polegar: um harmónico de uma corda grossa é essa corda. O polegar não vai tocar por engano numa corda fina
+    const g = soGrossas && nota && nota.midi > 50 && [3, 2].flatMap(n => GROSSAS.filter(m => Math.abs(cents(nota.freq / n, freqDeMidi(m))) < 60))[0];
+    return g ? { freq: freqDeMidi(g), midi: g } : nota;
+  }
+  function comparar(antes, depois, sr, anterior) {
     const N = 8192, A = espectro(antes, N), D = espectro(depois, N), bin = sr / N;
     if (parou(A, D, bin)) return null;
     const nota = entrou(A, D, bin, anterior);
@@ -141,6 +147,9 @@ const Som = (() => {
       if (Math.abs(f - n * melhor.f) < 14 + f * 0.015) naNota += e;
     }
     if (naNota / total < PARAM.harmonia) return null;
+    // Com barulho no quarto, ou um micro que apanha mal os graves, de uma corda grossa pode sobrar mais o 3.º harmónico: o Mi grave parece Si
+    const grave = GROSSAS.find(m => Math.abs(cents(melhor.f / 3, freqDeMidi(m))) < 60);
+    if (grave && eGrossa(freqDeMidi(grave), pico, max)) return { freq: freqDeMidi(grave), midi: grave };
     // Frequência fina: nos graves (<170 Hz), preferir 2.º/3.º harmónico evita o desvio da ressonância da caixa (98–125 Hz)
     let fino = null;
     for (let i = 1; i <= 3; i++) {
@@ -163,9 +172,22 @@ const Som = (() => {
     return { freq, midi };
   }
 
+  const GROSSAS = [40, 45, 50];
+  /* Os harmónicos que a corda grossa tem e a nota aguda não. Medido nos sons gravados: na aguda verdadeira cada um fica quase sempre
+     abaixo de 0,1 da força da nota; na grossa somam de 0,4 para cima. */
+  function eGrossa(f0, pico, max) {
+    let melhor = { soma: 0, forte: 0 };
+    for (let q = -2; q <= 2; q++) { // a corda pode estar um pouco desafinada
+      const h = [2, 4, 5, 7, 8].map(n => pico(f0 * 2 ** (q / 48) * n).m / max), soma = h.reduce((a, b) => a + b);
+      if (soma > melhor.soma) melhor = { soma, forte: h.filter(v => v > 0.1).length };
+    }
+    return melhor.soma > PARAM.grossa && melhor.forte > 1;
+  }
+
   class DetetorDeNotas {
-    constructor(sr, aoOuvir) {
-      this.sr = sr; this.aoOuvir = aoOuvir;
+    /* soGrossas: neste exercício só se tocam a 4.ª, a 5.ª e a 6.ª corda */
+    constructor(sr, aoOuvir, soGrossas = false) {
+      this.sr = sr; this.aoOuvir = aoOuvir; this.soGrossas = soGrossas;
       this.buf = new Float32Array(32768); this.total = 0;
       this.passo = 512; this.resto = 0;
       this.anterior = null; this.fluxos = []; this.ruido = 0.0005; this.volume = 0; this.volAlto = 0;
@@ -229,7 +251,7 @@ const Som = (() => {
       } else if (this.pendente && total - this.pendente <= sr * 0.03 && !eBatida) this.ataque = Math.max(this.ataque, fluxo);
       if (this.pendente && total >= this.pendente + 4096 + 1024) {
         const t = this.pendente; this.pendente = null;
-        const nota = identificar(this.janela(this.primeiro - 1024, 4096), this.janela(t + 5120, 4096), sr, this.nota);
+        const nota = identificar(this.janela(this.primeiro - 1024, 4096), this.janela(t + 5120, 4096), sr, this.nota, this.soGrossas);
         if (nota) { this.nota = nota.midi; this.aoOuvir({ ...nota, instante: t / sr }); }
         else this.ultimo = t - sr * 0.16; // se não era guitarra (voz, estalo), não trava o toque seguinte
       }

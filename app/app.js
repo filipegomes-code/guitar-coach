@@ -1959,7 +1959,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: o passo do aquecimento, { 
     botao("A ligar");
     const ligou = await ouvir(sr => {
       let inicio = 0;
-      const det = new Som.DetetorDeNotas(sr, o => { if (escuta) nota(o, inicio + o.instante); });
+      const det = new Som.DetetorDeNotas(sr, o => { if (escuta) nota(o, inicio + o.instante); }, s.dedo === "p");
       aoTocarCorda = c => { if (banda) return; vibrar(c.n); Micro.tocar(c.freq); det.limpar(); };
       // o detetor conta amostras; aqui passa-se isso para o relógio do áudio
       return (x, fim) => { inicio = fim - (det.total + x.length) / sr; det.receber(x, Voz.falava(fim, dados.atraso)); };
