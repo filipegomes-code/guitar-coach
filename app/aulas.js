@@ -156,6 +156,7 @@ const Aulas = (() => {
     { id: "do", mao: true, curto: "Dó", titulo: "Só o Dó", texto: "2.ª corda, casa 1, com o indicador da mão esquerda.", minimo: 12, ordem: ["2-1"] },
     { id: "re", mao: true, curto: "Ré", titulo: "Só o Ré", texto: "2.ª corda, casa 3, com o mindinho. É o dedo mais fraco: não apertes mais por isso, chega-o ao ferro. Tem o mesmo nome da 4.ª corda, mas este é mais agudo.", minimo: 12, ordem: ["2-3"] },
     { id: "si-do-re", mao: true, curto: "Si, Dó, Ré", titulo: "Si, Dó e Ré, na mesma corda", texto: "Sem batida: sobes e desces na 2.ª corda.", minimo: 24, ordem: grupos([2, "2-1", "2-3", "2-1"], [4, 2, 1, 1]) },
+    { id: "si-do-re-mais", mao: true, curto: "Si, Dó, Ré, mais vezes", titulo: "Si, Dó e Ré, muitas vezes", texto: "O mesmo, durante mais tempo, para a mão decorar o caminho. Acaba a trocar em todos os toques. Vai devagar e levanta pouco os dedos.", minimo: 64, ordem: grupos([2, "2-1", "2-3", "2-1"], [4, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]) },
     { id: "si-do-re-batida", curto: "Na 2.ª, a tempo", titulo: "Si, Dó e Ré com a batida", texto: "Dois toques em cada nota, devagar, só na 2.ª corda.", bpm: 50, pauta: "2 2 2-1 2-1 | 2-3 2-3 2-1 2-1 | 2 2 2-1 2-1 | 2-3 2-3 2:2" },
     { id: "cinco", curto: "Cinco notas", titulo: "Do Sol ao Ré, a subir e a descer", texto: "Sol, Lá, Si, Dó, Ré: já são cinco notas seguidas, entre a 3.ª e a 2.ª corda.", bpm: 50, pauta: "3 3-2 2 2-1 | 2-3:4 | 2-3 2-1 2 3-2 | 3:4" },
     { id: "saltos-estrela", curto: "Saltos da música", titulo: "Preparar o início da música", texto: "Treina o salto do Sol (3.ª) para o Ré (2.ª, casa 3) e para o Mi (1.ª), dois toques em cada nota.", bpm: 50, pauta: "3 3 2-3 2-3 | 1 1 2-3:2 | 3 3 2-3 2-3 | 1 1 2-3:2" },
@@ -205,6 +206,8 @@ const Aulas = (() => {
      Quem ia a meio encontra-as a seguir; quem já ia mais à frente não volta atrás. */
   const MAPA4 = [0, 1, 2, 3, 5, 7, 8, 9, 10];
   const paraVersao4 = feito => ({ ...feito, aula6: MAPA4[Math.min(feito.aula6 || 0, MAPA4.length - 1)] });
+  /* Versão 5: a Aula 7 ganhou o "Si, Dó, Ré, mais vezes", a seguir ao "Si, Dó, Ré". */
+  const paraVersao5 = feito => ({ ...feito, aula7: (feito.aula7 || 0) > 3 ? feito.aula7 + 1 : feito.aula7 || 0 });
 
   /* Aquecimento, do mais fácil para o mais difícil, só com séries já passadas:
      "acordar" (cordas soltas das primeiras aulas), "relembrar" (de uma aula anterior, a que não se toca há mais tempo)
@@ -302,6 +305,6 @@ const Aulas = (() => {
     });
   }
 
-  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, qual, JANELA, PRECISA, FOLGA, ler, abafar, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, paraVersao4, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
+  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, qual, JANELA, PRECISA, FOLGA, ler, abafar, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, paraVersao4, paraVersao5, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;

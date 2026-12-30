@@ -42,6 +42,7 @@ dados.feito ||= { aula1: Aulas.daVersao1(dados.series), aula2: 0, aula3: 0 };
 if (!(dados.versao >= 2)) { dados.feito = Aulas.paraVersao2(dados.feito); dados.versao = 2; }
 if (dados.versao < 3) { dados.feito = Aulas.paraVersao3(dados.feito); dados.versao = 3; }
 if (dados.versao < 4) { dados.feito = Aulas.paraVersao4(dados.feito); dados.versao = 4; }
+if (dados.versao < 5) { dados.feito = Aulas.paraVersao5(dados.feito); dados.versao = 5; }
 dados.enganos ||= Aulas.enganosAntigos(dados.cordas);
 dados.notas ||= {};
 const POR_FAZER = { aula1: 0, aula2: 0, aula3: 0, aula4: 0, aula5: 0, aula6: 0, aula7: 0, aula8: 0, aula9: 0 };
@@ -1068,7 +1069,7 @@ const ecras = {
     };
     $("#apagar button").onclick = () => {
       $("#apagar").innerHTML = `<span>Apagas tudo e voltas ao início. Não dá para recuperar.</span><button class="bt" id="sim">Apagar o progresso</button><button class="bt leve" id="nao">Cancelar</button>`;
-      $("#sim").onclick = () => { const m = dados.micro; dados = VAZIO(); dados.feito = { ...POR_FAZER }; dados.versao = 4; dados.enganos = []; dados.micro = m; guardar(); ecras.progresso(); };
+      $("#sim").onclick = () => { const m = dados.micro; dados = VAZIO(); dados.feito = { ...POR_FAZER }; dados.versao = 5; dados.enganos = []; dados.micro = m; guardar(); ecras.progresso(); };
       $("#nao").onclick = ecras.progresso;
     };
   },
