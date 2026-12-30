@@ -399,16 +399,16 @@ function salaSomLimpo() {
   };
   /* Uma coisa de cada vez: a cada nota abafada seguida, experimenta-se outra */
   const TENTA = () => [
-    `Chega o ${dedoDe(nota)} mais para o ferro, sem ficar em cima dele.`,
+    `Estás do lado certo? O ${dedoDe(nota)} vai para ${pertoDe(nota)}${nota.casa > 1 ? `, e não do ${nota.casa - 1}.º` : ""}.`,
+    `Vê se o dedo está em cima do ${ferroDe(nota)}. Se estiver, recua um bocadinho.`,
     "Carrega um bocadinho mais, com a pontinha do dedo, e não largues enquanto soa.",
-    "Vê se o dedo está em cima do ferro. Se estiver, recua um nada.",
   ];
 
   vista.innerHTML = `<div class="duas"><section class="pilha" id="exercicio"></section>
     <section class="pilha"><h2>Porque é que soa mal</h2>
-      ${desenhoCasa}
-      <ol class="pilha"><li><b>Abafada, morre logo:</b> falta força, ou o dedo está longe do ferro.</li>
-      <li><b>Zumbe:</b> chega o dedo ao ferro antes de carregares mais.</li>
+      <div class="pilha" id="qualFerro"></div>
+      <ol class="pilha"><li><b>Abafada, morre logo:</b> o dedo está perto do ferro errado, em cima do certo, ou falta força.</li>
+      <li><b>Zumbe:</b> chega o dedo ao ferro certo antes de carregares mais.</li>
       <li><b>Sai a corda solta:</b> o dedo não chegou a carregar.</li></ol>
       ${comoMao}</section></div>`;
   const caixa = $("#exercicio");
@@ -417,6 +417,7 @@ function salaSomLimpo() {
   const segundos = s => s.toFixed(1).replace(".", ",") + " s";
   const mostrarContas = r => { $("#contas").innerHTML = Array.from({ length: DE }, (_, i) => { const u = r.slice(-DE)[i]; return `<i class="${u === undefined ? "" : u ? "on" : "mau"}"></i>`; }).join(""); };
   const desenhar = () => {
+    $("#qualFerro").innerHTML = desenhoCasa(nota);
     caixa.innerHTML = `<h2>${nota.nome} com o ${dedoDe(nota)}${feitas[nota.n + "-" + nota.casa] ? " ✓" : ""}</h2>
       <ol class="series">${NOTAS_ESQ.map(tom).map(c => `<li><button data-nota="${c.n}-${c.casa}" ${c === nota ? "aria-current=true" : ""}>${c.nome}<small> ${c.n}.ª, casa ${c.casa}</small></button></li>`).join("")}</ol>
       <p>Toca uma vez, deixa soar e espera pela resposta. Sem batida e sem pressa.</p>
@@ -453,11 +454,11 @@ function salaSomLimpo() {
         const tipica = [...limpas].sort((p, q) => p - q)[limpas.length >> 1];
         const aspera = limpas.length >= 3 && a.aspero > tipica + 7;
         limpas.push(a.aspero); mas = 0;
-        dica = aspera ? "Aguentou bem, mas veio mais áspera do que as outras. Carrega em Ouvir esta: se zumbe, chega o dedo ao ferro." : "Está boa. Repara no som e tenta fazer outra igual.";
+        dica = aspera ? "Aguentou bem, mas veio mais áspera do que as outras. Carrega em Ouvir esta: se zumbe, chega o dedo ao " + ferroDe(nota) + "." : "Está boa. Repara no som e tenta fazer outra igual.";
         if (aspera) titulo = "Limpa, mas áspera";
       } else if (a.saiu === "curta") dica = "Soou, mas calou-se cedo. Mantém o dedo a carregar até ao fim.";
       else if (a.saiu === "abafada") dica = TENTA()[mas++ % 3];
-      else if (a.saiu === "solta") dica = `Ouvi o ${solta().nome}: o dedo não carregou a corda. ${TENTA()[1]}`;
+      else if (a.saiu === "solta") dica = `Ouvi o ${solta().nome}: o dedo não carregou a corda. ${TENTA()[2]}`;
       else if (a.saiu === "outra") dica = `Vê se estás na ${nota.n}.ª corda, casa ${nota.casa}. Não conta.`;
       else dica = "Pode ter sido um barulho. Não conta, toca outra vez.";
       sinal(DIZ[a.saiu][1], DIZ[a.saiu][0], 1500);
