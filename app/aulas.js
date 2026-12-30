@@ -140,7 +140,7 @@ const Aulas = (() => {
   const CORDEIRO = "2 3-2 3 3-2 | 2 2 2:2 | 3-2 3-2 3-2:2 | 2 2 2:2 | 2 3-2 3 3-2 | 2 2 2 2 | 3-2 3-2 2 3-2 | 3:4";
   const MUITAS = [4, 4, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]; // 24 toques em cada nota: a mão só decora com repetição
   const AULA6 = [
-    { id: "som-la", curto: "Primeiro som", titulo: "Experimentar a mão esquerda", texto: "Põe a ponta do dedo médio na 3.ª corda, casa 2, encostada ao ferro, e toca algumas vezes. Aqui não há certo nem errado: procura um som limpo, sem zumbir.", livre: true, minimo: 6, ordem: ["3-2"], dicaLivre: "Carrega na 3.ª corda, casa 2, com o dedo médio, encostado ao ferro." },
+    { id: "som-la", curto: "Primeiro som", titulo: "Experimentar a mão esquerda", texto: "Põe a ponta do dedo médio na 3.ª corda, casa 2, perto do 2.º ferro (o do lado do corpo da guitarra), e toca algumas vezes. Aqui não há certo nem errado: procura um som limpo, sem zumbir.", livre: true, minimo: 6, ordem: ["3-2"], dicaLivre: "Carrega na 3.ª corda, casa 2, com o dedo médio, perto do 2.º ferro, o do lado do corpo." },
     { id: "la", curto: "Lá", titulo: "Só o Lá", texto: "Agora a sério: carrega na 3.ª corda, casa 2, e tira o Lá limpo. Tem o mesmo nome da 5.ª corda, mas este é mais agudo.", minimo: 12, ordem: ["3-2"] },
     { id: "sol-la", curto: "Sol e Lá", titulo: "Pôr e tirar o dedo", texto: "Sempre na 3.ª corda. Sem dedo é Sol, com o dedo é Lá.", dedoDepois: "sai", minimo: 24, ordem: grupos([3, "3-2"], [4, 2, 2, 1, 1, 1, 1]) },
     { id: "sol-la-mais", curto: "Sol e Lá, mais vezes", titulo: "Pôr e tirar o dedo, muitas vezes", texto: "O mesmo, durante mais tempo, para a mão decorar o caminho. Acaba a trocar em todos os toques. Vai devagar e levanta pouco o dedo.", dedoDepois: "sai", minimo: 48, ordem: grupos([3, "3-2"], MUITAS) },
@@ -153,8 +153,8 @@ const Aulas = (() => {
   ];
   const ESTRELA = "3 3 2-3 2-3 | 1 1 2-3:2 | 2-1 2-1 2 2 | 3-2 3-2 3:2", MEIO = "2-3 2-3 2-1 2-1 | 2 2 3-2:2";
   const AULA7 = [
-    { id: "do", mao: true, curto: "Dó", titulo: "Só o Dó", texto: "2.ª corda, casa 1, com o indicador da mão esquerda.", minimo: 12, ordem: ["2-1"] },
-    { id: "re", mao: true, curto: "Ré", titulo: "Só o Ré", texto: "2.ª corda, casa 3, com o mindinho. É o dedo mais fraco: não apertes mais por isso, chega-o ao ferro. Tem o mesmo nome da 4.ª corda, mas este é mais agudo.", minimo: 12, ordem: ["2-3"] },
+    { id: "do", mao: true, ferro: true, curto: "Dó", titulo: "Só o Dó", texto: "2.ª corda, casa 1, com o indicador da mão esquerda.", minimo: 12, ordem: ["2-1"] },
+    { id: "re", mao: true, ferro: true, curto: "Ré", titulo: "Só o Ré", texto: "2.ª corda, casa 3, com o mindinho. É o dedo mais fraco: não apertes mais por isso, chega-o ao 3.º ferro, o do lado do corpo da guitarra. Tem o mesmo nome da 4.ª corda, mas este é mais agudo.", minimo: 12, ordem: ["2-3"] },
     { id: "si-do-re", mao: true, curto: "Si, Dó, Ré", titulo: "Si, Dó e Ré, na mesma corda", texto: "Sem batida: sobes e desces na 2.ª corda.", minimo: 24, ordem: grupos([2, "2-1", "2-3", "2-1"], [4, 2, 1, 1]) },
     { id: "si-do-re-mais", mao: true, curto: "Si, Dó, Ré, mais vezes", titulo: "Si, Dó e Ré, muitas vezes", texto: "O mesmo, durante mais tempo, para a mão decorar o caminho. Acaba a trocar em todos os toques. Vai devagar e levanta pouco os dedos.", minimo: 64, ordem: grupos([2, "2-1", "2-3", "2-1"], [4, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]) },
     { id: "si-do-re-batida", curto: "Na 2.ª, a tempo", titulo: "Si, Dó e Ré com a batida", texto: "Dois toques em cada nota, devagar, só na 2.ª corda.", bpm: 50, pauta: "2 2 2-1 2-1 | 2-3 2-3 2-1 2-1 | 2 2 2-1 2-1 | 2-3 2-3 2:2" },
@@ -165,8 +165,8 @@ const Aulas = (() => {
   ];
   const HINO = "1 1 1-1 1-3 | 1-3 1-1 1 2-3 | 2-1 2-1 2-3 1 | 1 2-3 2-3:2";
   const AULA8 = [
-    { id: "fa", mao: true, curto: "Fá", titulo: "Só o Fá", texto: "1.ª corda, casa 1, com o indicador da mão esquerda.", minimo: 12, ordem: ["1-1"] },
-    { id: "sol-agudo", mao: true, curto: "Sol agudo", titulo: "Só o Sol agudo", texto: "1.ª corda, casa 3, com o mindinho. Tem o mesmo nome da 3.ª corda, mas é mais agudo.", minimo: 12, ordem: ["1-3"] },
+    { id: "fa", mao: true, ferro: true, curto: "Fá", titulo: "Só o Fá", texto: "1.ª corda, casa 1, com o indicador da mão esquerda.", minimo: 12, ordem: ["1-1"] },
+    { id: "sol-agudo", mao: true, ferro: true, curto: "Sol agudo", titulo: "Só o Sol agudo", texto: "1.ª corda, casa 3, com o mindinho. Tem o mesmo nome da 3.ª corda, mas é mais agudo.", minimo: 12, ordem: ["1-3"] },
     { id: "mi-fa-sol", mao: true, curto: "Mi, Fá, Sol", titulo: "Mi, Fá e Sol, na mesma corda", texto: "Sem batida: sobes e desces na 1.ª corda.", minimo: 24, ordem: grupos([1, "1-1", "1-3", "1-1"], [4, 2, 1, 1]) },
     { id: "mi-fa-sol-batida", curto: "Na 1.ª, a tempo", titulo: "Mi, Fá e Sol com a batida", texto: "Dois toques em cada nota, devagar, só na 1.ª corda.", bpm: 50, pauta: "1 1 1-1 1-1 | 1-3 1-3 1-1 1-1 | 1 1 1-1 1-1 | 1-3 1-3 1:2" },
     { id: "do-a-sol", curto: "Do Dó ao Sol", titulo: "Do Dó ao Sol, a subir e a descer", texto: "Dó e Ré na 2.ª corda, Mi, Fá e Sol na 1.ª. São as cinco notas do Hino da Alegria.", bpm: 50, pauta: "2-1 2-3 1 1-1 | 1-3:4 | 1-3 1-1 1 2-3 | 2-1:4" },
@@ -266,7 +266,7 @@ const Aulas = (() => {
     }
     if (tipo === "casa") {
       const [a, b, A, B] = { 1: ["1-1", "1-3", "Fá", "Sol"], 2: ["2-1", "2-3", "Dó", "Ré"], 3: ["3", "3-2", "Sol", "Lá"] }[par], solta = NOME[par];
-      return { nome: `falhar as notas da mão esquerda na ${par}.ª corda`, dica: `Se sair ${solta}, a corda não ficou carregada até ao fim. Carrega com a ponta do dedo, encostada ao ferro, e só depois toca.`, series: [
+      return { nome: `falhar as notas da mão esquerda na ${par}.ª corda`, dica: `Se sair ${solta}, a corda não ficou carregada até ao fim. Carrega com a ponta do dedo, perto do ferro do lado do corpo da guitarra${par === "3" || par === 3 ? " (o 2.º)" : ` (${A}: o 1.º, ${B}: o 3.º)`}, e só depois toca.`, series: [
         { id: "m-casa", curto: "Sem batida", titulo: `${A} e ${B}, sem pressa`, texto: "Quatro toques em cada nota, depois dois, depois um. Põe o dedo primeiro e só depois toca.", minimo: 20, ordem: grupos([a, b], [4, 2, 2, 1, 1, 1, 1]) },
         { id: "m-casa-pares", curto: "Duas a duas", titulo: `${A} e ${B}, duas a duas`, texto: "Agora com a batida, devagar.", bpm: 50, pauta: quatro(`${a} ${a} ${b} ${b}`) },
         { id: "m-casa-vez", curto: "Com a corda solta", titulo: `${solta}, ${b === "3-2" ? "Lá" : `${A} e ${B}`}`, texto: "Notas compridas, para teres tempo de pôr o dedo.", bpm: 60, pauta: b === "3-2" ? quatro("3:2 3-2:2") : `${par}:2 ${a}:2 | ${b}:2 ${a}:2 | ${par}:2 ${a}:2 | ${b}:4` },

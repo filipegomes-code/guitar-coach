@@ -405,24 +405,29 @@ const desenhoPolegar = `<svg class="esquema" viewBox="0 0 420 190" role="img" ar
   <text x="363" y="125" text-anchor="middle" font-size="12" font-weight="700" fill="#6b4d59">pousam</text>
   <text x="363" y="140" text-anchor="middle" font-size="12" font-weight="600" fill="#6b4d59">sem puxar</text></svg>`;
 
-/* Onde carregar dentro de uma casa: encostado ao ferro do lado do corpo, nunca em cima dele nem longe */
-const desenhoCasa = `<svg class="esquema" viewBox="0 0 420 156" role="img" aria-label="Uma casa do braço vista de frente: longe do ferro zumbe, encostado ao ferro do lado do corpo soa limpo, e em cima do ferro abafa.">
-  <rect x="6" y="6" width="408" height="144" rx="12" fill="#f7eff1"/>
-  <text x="20" y="25" font-size="13" font-weight="600" fill="#6b4d59">← cabeça (cravelhas)</text>
-  <text x="400" y="25" text-anchor="end" font-size="13" font-weight="600" fill="#6b4d59">corpo (boca) →</text>
-  <rect x="30" y="38" width="360" height="62" rx="6" fill="#4a2435"/>
-  <line x1="74" y1="38" x2="74" y2="100" stroke="#dccfd3" stroke-width="6"/>
-  <line x1="304" y1="38" x2="304" y2="100" stroke="#dccfd3" stroke-width="6"/>
-  <line x1="30" y1="69" x2="390" y2="69" stroke="#fffaf0" stroke-width="4"/>
-  <circle cx="134" cy="69" r="15" fill="#c4243b"/><path d="M128 63L140 75M140 63L128 75" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="258" cy="69" r="17" fill="#0b6b5d" stroke="#fff" stroke-width="3"/><path d="M250 69L256 75L267 62" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="304" cy="69" r="13" fill="#c4243b"/><path d="M299 64L309 74M309 64L299 74" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-  <text x="134" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#c4243b">longe do ferro</text>
-  <text x="134" y="138" text-anchor="middle" font-size="12" fill="#6b4d59">a corda zumbe</text>
-  <text x="242" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#0b6b5d">encostado ao ferro</text>
-  <text x="242" y="138" text-anchor="middle" font-size="12" fill="#0b6b5d">som limpo!</text>
-  <text x="352" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="#c4243b">no ferro</text>
-  <text x="352" y="138" text-anchor="middle" font-size="12" fill="#6b4d59">abafa</text></svg>`;
+/* Cada casa tem dois ferros. "Perto do ferro", sem dizer qual, enganou o primeiro aluno: diz-se sempre o número e o lado. */
+const ferroDe = c => `${c.casa}.º ferro`;
+const pertoDe = c => `perto do ${ferroDe(c)}, o do lado do corpo da guitarra`;
+function desenhoCasa(nota) {
+  const c = tom(nota), antes = c.casa > 1 ? `${c.casa - 1}.º ferro` : "início do braço";
+  return `<svg class="esquema" viewBox="0 0 420 196" role="img" aria-label="A casa ${c.casa} vista de frente, com a cabeça da guitarra à esquerda e o corpo à direita. O ${dedoDe(c)} vai para entre o meio da casa e o ${ferroDe(c)}, à direita. Do lado errado soa mal, e em cima do ${ferroDe(c)} abafa.">
+  <rect x="6" y="6" width="408" height="184" rx="12" fill="#f7eff1"/>
+  <text x="20" y="27" font-size="13" font-weight="600" fill="#6b4d59">← cabeça</text>
+  <text x="210" y="27" text-anchor="middle" font-size="15" font-weight="700" fill="#2b0f1c">${c.nome}, ${dedoDe(c)}</text>
+  <text x="400" y="27" text-anchor="end" font-size="13" font-weight="600" fill="#6b4d59">corpo →</text>
+  <text x="${c.casa > 1 ? 80 : 20}" y="58" ${c.casa > 1 ? `text-anchor="middle"` : ""} font-size="14" font-weight="700" fill="#6b4d59">${antes}</text>
+  <text x="330" y="58" text-anchor="middle" font-size="16" font-weight="700" fill="#0b6b5d">${ferroDe(c)}</text>
+  <rect x="30" y="68" width="360" height="62" rx="6" fill="#4a2435"/>
+  <path d="M80 68V130" stroke="${c.casa > 1 ? "#dccfd3" : "#fff3d6"}" stroke-width="${c.casa > 1 ? 6 : 10}"/><path d="M330 68V130" stroke="#7fd6c4" stroke-width="8"/>
+  <path d="M30 99H390" stroke="#fffaf0" stroke-width="4"/>
+  <circle cx="116" cy="99" r="15" fill="#c4243b"/><path d="M110 93L122 105M122 93L110 105" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="276" cy="99" r="19" fill="#0b6b5d" stroke="#fff" stroke-width="3"/><path d="M267 99L274 106L286 91" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="330" cy="99" r="13" fill="#c4243b"/><path d="M325 94L335 104M335 94L325 104" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+  <g text-anchor="middle" font-size="13"><text x="116" y="152" font-weight="700" fill="#c4243b">lado errado</text><text x="116" y="170" fill="#6b4d59">soa mal</text>
+  <text x="246" y="152" font-weight="700" fill="#0b6b5d">o dedo é aqui</text><text x="246" y="170" fill="#0b6b5d">som limpo</text>
+  <text x="358" y="152" font-weight="700" fill="#c4243b">em cima</text><text x="358" y="170" fill="#6b4d59">abafa</text></g></svg>
+  <p class="nota">Não encontras o sítio? Começa no meio da casa e chega o dedo aos poucos para o ${ferroDe(c)}. Se abafar, recua um bocadinho.</p>`;
+}
 
 /* Do Lá para a nota seguinte, o dedo da mão esquerda fica ou sai? Só com desenho, porque ninguém lê isto antes de tocar. */
 const DEDO_DEPOIS = {
@@ -1175,10 +1180,10 @@ const AULAS = {
         "O braço da guitarra tem ferrinhos atravessados: os espaços de madeira entre eles chamam-se <b>casas</b> (a casa 1 é o primeiro espaço, junto à cabeça). Quando carregas numa casa, encurtas a corda e o som sobe passo a passo. Só existem 7 nomes de notas (Dó, Ré, Mi, Fá, Sol, Lá, Si) — por isso repetem-se mais graves e mais agudas, tal como o Mi da 6.ª e da 1.ª corda.",
         5, "3-2", "Ouvir os dois Lás (5.ª corda e 3.ª, casa 2)")}
       <h2>Onde pôr o dedo</h2>
-      ${desenhoCasa}
+      ${desenhoCasa("3-2")}
       <ol class="pilha">
-      <li>Põe a ponta do <b>dedo médio</b> esquerdo na 3.ª corda, na <b>casa 2</b>, encostado ao ferro do lado do corpo (como no desenho acima).</li>
-      <li>Primeiro carregas com a esquerda, depois tocas com a direita. Se zumbir, chega o dedo ao ferro antes de fazeres mais força.</li>
+      <li>Põe a ponta do <b>dedo médio</b> esquerdo na 3.ª corda, na <b>casa 2</b>, perto do <b>2.º ferro</b>, o do lado do corpo da guitarra (como no desenho acima).</li>
+      <li>Primeiro carregas com a esquerda, depois tocas com a direita. Se soar mal, chega o dedo ao 2.º ferro, o do lado do corpo, antes de fazeres mais força.</li>
       <li><b>Mão direita:</b> voltas a pousar o polegar na 6.ª corda (como nas Aulas 1 a 3) e alternas indicador e médio.</li></ol>
       ${comoMao}
       ${comoDobrar}
@@ -1206,13 +1211,14 @@ const AULAS = {
       <p>Carrega no Ré com o mindinho (2.ª corda, casa 3) e toca a corda de baixo, o Mi. <b>O Mi soa limpo?</b> Está bem. Soa abafado? O mindinho está deitado: põe o polegar atrás do braço e dobra-o mais.</p></div>
       ${video("maoEsquerda")}
       <h2>Que dedo vai a cada casa</h2>
-      <div class="dedos tres"><div><b>casa 1</b>indicador<small>Dó (2.ª corda)</small></div><div><b>casa 2</b>médio<small>Lá (3.ª corda)</small></div><div><b>casa 3</b>mindinho<small>Ré (2.ª corda)</small></div></div>
+      <div class="dedos tres"><div><b>casa 1</b>indicador<small>Dó, perto do 1.º ferro</small></div><div><b>casa 2</b>médio<small>Lá, perto do 2.º ferro</small></div><div><b>casa 3</b>mindinho<small>Ré, perto do 3.º ferro</small></div></div>
       <ol class="pilha">
+      <li><b>Cada casa tem dois ferros.</b> O dedo vai sempre para perto do que fica do lado do corpo da guitarra, sem ficar em cima dele.</li>
       <li>Usamos o <b>mindinho</b> na casa 3 no início para não teres de esticar a mão; mais tarde também vais usar o anelar.</li>
       <li>Deixa os dedos perto das cordas quando não estão a carregar. Quanto menos se mexem, mais fácil é chegar a tempo.</li>
       <li>Quando passas do Dó para o Ré, podes deixar o indicador pousado.</li></ol></section>`,
     videos: ["duasCordas"],
-    nota: "Se sair Si em vez de Dó ou Ré, a corda não ficou bem carregada junto ao ferro.",
+    nota: "Se sair Si em vez de Dó ou Ré, a corda não ficou bem carregada. Dó: perto do 1.º ferro. Ré: perto do 3.º.",
     pergunta: "Os dedos ficaram perto das cordas?",
   },
   aula8: {
@@ -1225,12 +1231,12 @@ const AULAS = {
         3, "1-3", "Ouvir os dois Sóis (3.ª corda e 1.ª, casa 3)")}
       ${comoMao}
       <h2>Antes de começares</h2><ol class="pilha">
-      <li><b>Casa 1 (Fá):</b> indicador. <b>Casa 3 (Sol agudo):</b> mindinho.</li>
+      <li><b>Casa 1 (Fá):</b> indicador, perto do 1.º ferro. <b>Casa 3 (Sol agudo):</b> mindinho, perto do 3.º ferro. São os do lado do corpo da guitarra.</li>
       <li>A 1.ª corda fica na borda do braço. Carrega a direito, para ela não fugir para fora.</li>
       <li>Antes de tocares o Hino, carrega em "Ouvir como soa" e diz os nomes das notas em voz alta.</li>
       <li>Do Mi para o Ré mudas de corda. É o sítio onde mais se falha, por isso vai devagar.</li></ol></section>`,
     videos: ["cincoMusicas"],
-    nota: "Se sair Mi em vez de Fá ou Sol, a corda não ficou bem carregada junto ao ferro.",
+    nota: "Se sair Mi em vez de Fá ou Sol, a corda não ficou bem carregada. Fá: perto do 1.º ferro. Sol: perto do 3.º.",
     pergunta: "Que parte te custou mais? Volta a ela amanhã.",
   },
   aula9: {
@@ -1635,7 +1641,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: o passo do aquecimento, { 
   /* Que dedo vai para onde, só das notas desta série */
   const ondeCarregar = s => {
     const l = notasDe(s).filter(c => c.casa).sort((a, b) => a.midi - b.midi);
-    return l.length ? `<ul class="onde">${l.map(c => `<li><b>${c.nome}</b> ${c.n}.ª corda, casa ${c.casa}, ${dedoDe(c)}</li>`).join("")}</ul>` : "";
+    return l.length ? `<ul class="onde">${l.map(c => `<li><b>${c.nome}</b> ${c.n}.ª corda, casa ${c.casa}, ${dedoDe(c)}, perto do ${ferroDe(c)}</li>`).join("")}</ul>` : "";
   };
   const desenhar = () => {
     const s = SERIES[serie];
@@ -1645,7 +1651,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: o passo do aquecimento, { 
       ${aquece ? `<p class="passo-aquecer"><b>Aquecimento, ${aquece.i + 1} de ${aquece.n}:</b> ${PASSOS_AQUECER[aquece.tipo][0].toLowerCase()} (${A.nome})</p>` : `<ol class="series">${SERIES.map((x, i) => `<li><button data-s="${i}" ${i > dados.feito[id] ? "disabled" : ""} ${i === serie ? "aria-current=true" : ""}>${x.curto}${x.extra ? " (extra)" : ""}</button></li>`).join("")}</ol>`}
       ${!aberta ? `<p>Primeiro acaba a ${!aula0Feita() ? "Aula 0: assinala a postura e aprende os nomes das três cordas finas" : AULAS[A.antes].nome}.</p><a class="bt" href="#${!aula0Feita() ? "aula0" : A.antes}">Abrir a ${!aula0Feita() ? "Aula 0" : AULAS[A.antes].nome}</a>`
       : `<p>${s.texto} ${regra}</p>
-        ${s.dedoDepois ? desenhoDedo(s.dedoDepois) : ""}${s.dedoDepois === "fica" ? `<button class="bt leve" id="verDobrar">O dedo bate na corda do Si?</button>` : ""}${s.mao ? `<button class="bt leve" id="verMao">Como ponho a mão?</button><a class="bt leve" id="verLimpo" href="#aula-som-limpo">A nota soa mal?</a>` : ""}${s.contar ? "" : ondeCarregar(s)}${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
+        ${s.ferro ? desenhoCasa(s.ordem[0]) : ""}${s.dedoDepois ? desenhoDedo(s.dedoDepois) : ""}${s.dedoDepois === "fica" ? `<button class="bt leve" id="verDobrar">O dedo bate na corda do Si?</button>` : ""}${s.mao ? `<button class="bt leve" id="verMao">Como ponho a mão?</button><a class="bt leve" id="verLimpo" href="#aula-som-limpo">A nota soa mal?</a>` : ""}${s.contar ? "" : ondeCarregar(s)}${s.contar ? "" : s.pauta ? pautaHtml(s) : `<div class="avanco"><i id="avanco"></i></div>${s.livre ? "" : `<div class="contas" id="contas"></div>`}`}
         <p id="ouvi" class="nota"></p><div id="ajuda" class="ajuda" hidden></div>
         ${s.melodia ? `<label class="linha"><input type="checkbox" id="fones" style="width:24px;height:24px"> Estou com auscultadores</label><p class="nota">Com auscultadores, eu ouço-te e digo como correu. Sem eles, o microfone ouvia a melodia, por isso só te acompanho.</p>` : ""}
         <div class="linha"><button class="bt" id="ligar">Começar</button><button class="bt" id="pausa" hidden>Pausa</button>${s.contar ? `</div>${opcaoNumeros()}` : `<button class="bt leve" id="recomecar" hidden>Voltar ao início</button><button class="bt leve" id="exemplo">Ouvir como soa</button><a href="#afinador">Abrir o afinador</a></div>${s.pauta ? opcaoNumeros() : ""}${s.pauta && !s.melodia ? `<div id="opcaoVoz"></div>` : ""}${barraMicro}`}
@@ -1935,8 +1941,8 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: o passo do aquecimento, { 
       if (s.livre) {
         r.push(true); mostrar(r);
         if (ouvida) vibrar(ouvida.n);
-        $("#ouvi").textContent = !ouvida ? (esquerda ? "Ouvi-te. Vê se o dedo está mesmo na casa certa, encostado ao ferro." : "Ouvi-te. Não é nenhuma das cordas, talvez falte afinar.")
-          : esquerda && !ouvida.casa ? `Saiu ${ouvida.nome} (corda solta). Chega o dedo ao ferro e carrega mais um pouco — não conta como erro.`
+        $("#ouvi").textContent = !ouvida ? (esquerda ? "Ouvi-te. Vê se o dedo está perto do 2.º ferro, o do lado do corpo da guitarra." : "Ouvi-te. Não é nenhuma das cordas, talvez falte afinar.")
+          : esquerda && !ouvida.casa ? `Saiu ${ouvida.nome} (corda solta). Chega o dedo ao 2.º ferro, o do lado do corpo, e carrega mais um pouco — não conta como erro.`
           : `Saiu ${rotulo(ouvida)}.`;
         sinal("certo", ouvida ? ouvida.nome : "Ouvi-te", 1500);
         if (r.length >= s.minimo) passar(esquerda ? "Já tiraste som com a mão esquerda." : "A guitarra já soa.");
@@ -1979,7 +1985,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: o passo do aquecimento, { 
         $("#ouvi").textContent = s.dedo === "p" && ouvida.n === alvo.n - 1
           ? `Saiu ${nome} — o polegar esbarrou na corda de baixo. Pousa primeiro o polegar na ${alvo.n}.ª e faz um gesto curto, sem mexer a mão toda.`
           : `Saiu ${nome}. ${ouvida.n !== alvo.n ? `A que pedi está ${ouvida.n < alvo.n ? "mais acima" : "mais abaixo"}.`
-          : !alvo.casa ? "Tira o dedo da corda." : !ouvida.casa ? "A corda não ficou carregada: põe a ponta do dedo encostada ao ferro." : `O ${alvo.nome} é na casa ${alvo.casa}.`}`;
+          : !alvo.casa ? "Tira o dedo da corda." : !ouvida.casa ? `A corda não ficou carregada: põe a ponta do dedo ${pertoDe(alvo)}.` : `O ${alvo.nome} é na casa ${alvo.casa}.`}`;
       }
       guardar(); mostrar(r);
       if (aquece ? r.length >= s.minimo : Aulas.passou(r, s.minimo)) return passar(`${r.filter(Boolean).length} certas em ${r.length} toques.`);
