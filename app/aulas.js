@@ -152,12 +152,15 @@ const Aulas = (() => {
     { id: "cordeiro", curto: "Música inteira", titulo: "A Maria tinha um cordeirinho", texto: "Agora do princípio ao fim, um bocadinho mais depressa.", bpm: 60, depressa: true, pauta: CORDEIRO },
   ];
   const ESTRELA = "3 3 2-3 2-3 | 1 1 2-3:2 | 2-1 2-1 2 2 | 3-2 3-2 3:2", MEIO = "2-3 2-3 2-1 2-1 | 2 2 3-2:2";
+  /* Os três dedos: primeiro só as notas carregadas, depois entram as cordas soltas pelo meio. 64 toques. */
+  const TRES = ["3-2", "2-1", "2-3", "2-1"], TRES_DEDOS = [...grupos(TRES, [4, 2, 1, 1, 1]), ...grupos([3, "3-2", 2, "2-1", "2-3", "2-1", 2, "3-2"], [1, 1, 1]), "2-3", "3-2", "2-1", 3];
   const AULA7 = [
     { id: "do", mao: true, ferro: true, curto: "Dó", titulo: "Só o Dó", texto: "2.ª corda, casa 1, com o indicador da mão esquerda.", minimo: 12, ordem: ["2-1"] },
     { id: "re", mao: true, ferro: true, curto: "Ré", titulo: "Só o Ré", texto: "2.ª corda, casa 3, com o mindinho. É o dedo mais fraco: não apertes mais por isso, chega-o ao 3.º ferro, o do lado do corpo da guitarra. Tem o mesmo nome da 4.ª corda, mas este é mais agudo.", minimo: 12, ordem: ["2-3"] },
     { id: "si-do-re", mao: true, curto: "Si, Dó, Ré", titulo: "Si, Dó e Ré, na mesma corda", texto: "Sem batida: sobes e desces na 2.ª corda.", minimo: 24, ordem: grupos([2, "2-1", "2-3", "2-1"], [4, 2, 1, 1]) },
     { id: "si-do-re-mais", mao: true, curto: "Si, Dó, Ré, mais vezes", titulo: "Si, Dó e Ré, muitas vezes", texto: "O mesmo, durante mais tempo, para a mão decorar o caminho. Acaba a trocar em todos os toques. Vai devagar e levanta pouco os dedos.", minimo: 64, ordem: grupos([2, "2-1", "2-3", "2-1"], [4, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]) },
     { id: "si-do-re-batida", curto: "Na 2.ª, a tempo", titulo: "Si, Dó e Ré com a batida", texto: "Dois toques em cada nota, devagar, só na 2.ª corda.", bpm: 50, pauta: "2 2 2-1 2-1 | 2-3 2-3 2-1 2-1 | 2 2 2-1 2-1 | 2-3 2-3 2:2" },
+    { id: "tres-dedos", mao: true, curto: "Lá, Dó, Ré", titulo: "Os três dedos da mão esquerda", texto: "Sem batida e sem pressa. Primeiro só Lá, Dó e Ré; depois entram o Sol e o Si, com as cordas soltas. Quando já souberes o caminho, tenta não olhar para a mão.", minimo: 64, ordem: TRES_DEDOS },
     { id: "cinco", curto: "Cinco notas", titulo: "Do Sol ao Ré, a subir e a descer", texto: "Sol, Lá, Si, Dó, Ré: já são cinco notas seguidas, entre a 3.ª e a 2.ª corda.", bpm: 50, pauta: "3 3-2 2 2-1 | 2-3:4 | 2-3 2-1 2 3-2 | 3:4" },
     { id: "saltos-estrela", curto: "Saltos da música", titulo: "Preparar o início da música", texto: "Treina o salto do Sol (3.ª) para o Ré (2.ª, casa 3) e para o Mi (1.ª), dois toques em cada nota.", bpm: 50, pauta: "3 3 2-3 2-3 | 1 1 2-3:2 | 3 3 2-3 2-3 | 1 1 2-3:2" },
     { id: "estrela-1", curto: "Primeira parte", titulo: "Brilha, brilha, estrelinha, primeira parte", texto: "Dois toques em cada nota. A última de cada verso é comprida.", bpm: 50, pauta: ESTRELA },
@@ -208,6 +211,8 @@ const Aulas = (() => {
   const paraVersao4 = feito => ({ ...feito, aula6: MAPA4[Math.min(feito.aula6 || 0, MAPA4.length - 1)] });
   /* Versão 5: a Aula 7 ganhou o "Si, Dó, Ré, mais vezes", a seguir ao "Si, Dó, Ré". */
   const paraVersao5 = feito => ({ ...feito, aula7: (feito.aula7 || 0) > 3 ? feito.aula7 + 1 : feito.aula7 || 0 });
+  /* Versão 6: e o "Lá, Dó, Ré", antes das "Cinco notas". */
+  const paraVersao6 = feito => ({ ...feito, aula7: (feito.aula7 || 0) > 5 ? feito.aula7 + 1 : feito.aula7 || 0 });
 
   /* Aquecimento, do mais fácil para o mais difícil, só com séries já passadas:
      "acordar" (cordas soltas das primeiras aulas), "relembrar" (de uma aula anterior, a que não se toca há mais tempo)
@@ -305,6 +310,6 @@ const Aulas = (() => {
     });
   }
 
-  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, qual, JANELA, PRECISA, FOLGA, ler, abafar, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, paraVersao4, paraVersao5, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
+  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, qual, JANELA, PRECISA, FOLGA, ler, abafar, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, paraVersao4, paraVersao5, paraVersao6, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;
