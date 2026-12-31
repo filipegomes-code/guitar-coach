@@ -1718,6 +1718,7 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: o passo do aquecimento, { 
     $("#seguirEmFrente").onclick = () => passar("", true);
     botao("Repetir");
     if (devagar === 1) ajudar("Se foi difícil, experimenta mais devagar.", "Repetir mais devagar", () => { devagar = 0.75; comecar(); });
+    else ajudar("Tocaste mais devagar.", "Repetir à velocidade normal", () => { devagar = 1; comecar(); });
     falar("Chegaste ao fim.");
   };
   const passar = (extra, escolheu) => {
@@ -1777,7 +1778,12 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: o passo do aquecimento, { 
   const botao = t => { const b = $("#ligar"); if (b) { b.textContent = t; b.parentNode.classList.toggle("fixos", t === "Parar"); }
     emPausa = null; const c = $("#pausa"); if (c) { c.hidden = t !== "Parar"; c.textContent = "Pausa"; }
     const tocar = !!b && (t === "Parar" || t === "A ligar"); if (tocar !== document.body.classList.contains("a-tocar")) modoTocar(tocar); };
-  const pronto = () => { botao("Começar"); mostrarAmostra(SERIES[serie]); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); if (!demoRaf) iniciarDemosAbafar(); };
+  const pronto = () => { botao("Começar"); mostrarAmostra(SERIES[serie]); dizer(SERIES[serie].titulo, "Carrega em Começar quando quiseres."); if (devagar !== 1) aVelocidadeNormal(); if (!demoRaf) iniciarDemosAbafar(); };
+  /* Abrandar é só para este exercício e tem de se poder desfazer sem recarregar a página */
+  const aVelocidadeNormal = () => {
+    fala.insertAdjacentHTML("beforeend", `<p>Este exercício está mais devagar. <button class="bt leve" id="normal">Voltar à velocidade normal</button></p>`);
+    $("#normal").onclick = () => { devagar = 1; pronto(); };
+  };
   /* Sem auscultadores a app não ouve quem toca: só a própria pessoa sabe se tocou até ao fim */
   const confirmar = () => {
     if (dados.feito[id] > serie) return passar("Chegaste ao fim.");
