@@ -44,9 +44,14 @@ if (dados.versao < 3) { dados.feito = Aulas.paraVersao3(dados.feito); dados.vers
 if (dados.versao < 4) { dados.feito = Aulas.paraVersao4(dados.feito); dados.versao = 4; }
 if (dados.versao < 5) { dados.feito = Aulas.paraVersao5(dados.feito); dados.versao = 5; }
 if (dados.versao < 6) { dados.feito = Aulas.paraVersao6(dados.feito); dados.versao = 6; }
+if (dados.versao < 7) {
+  dados.feito = Aulas.paraVersao7(dados.feito);
+  dados.aquece.passos = dados.aquece.passos.map(x => x?.aula === "aula9" ? { ...x, aula: "aula10" } : x); // um aquecimento a meio
+  dados.versao = 7;
+}
 dados.enganos ||= Aulas.enganosAntigos(dados.cordas);
 dados.notas ||= {};
-const POR_FAZER = { aula1: 0, aula2: 0, aula3: 0, aula4: 0, aula5: 0, aula6: 0, aula7: 0, aula8: 0, aula9: 0 };
+const POR_FAZER = { aula1: 0, aula2: 0, aula3: 0, aula4: 0, aula5: 0, aula6: 0, aula7: 0, aula8: 0, aula9: 0, aula10: 0 };
 dados.feito = { ...POR_FAZER, ...dados.feito };
 const guardar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(dados)); } catch {} };
 
@@ -805,10 +810,14 @@ const ecras = {
         <ol class="aquecer">${q.passos.map((x, i) => `<li class="${i < q.i ? "feito" : ""}"><b>${PASSOS_AQUECER[x.tipo][0]}:</b> ${nomeDoPasso(x)}</li>`).join("")}</ol>
         <div class="linha"><a class="bt" href="#aquecer">${q.i ? "Continuar a aquecer" : "Aquecer"}</a><button class="bt leve" id="hojeNao">Hoje não</button></div></div>`
       : `<p class="nota">10 a 15 minutos por dia valem mais do que muito tempo num dia só.</p>`}<ol class="passos">
-      ${li("aula0", "Aula 0", "Como te sentas, como seguras a guitarra e como se chamam as cordas.", aula0Feita())}
-      ${li("afinador", "Afinador", "Afina sempre antes de tocar. Cordas de nylon novas desafinam muito nos primeiros dias.")}
-      ${Object.entries(AULAS).map(([id, a]) => li(id, a.nome, a.resumo, aulaFeita(id), dados.feito[id] ? `Vais na série ${dados.feito[id] + 1} de ${Aulas.precisas(a.series)}.` : "")).join("")}
-    </ol></section>`;
+      ${li("afinador", "Afinador", "Afina sempre antes de tocar. Cordas de nylon novas desafinam muito nos primeiros dias.")}</ol>
+      ${NIVEIS.map(n => `<details class="etapa" ${nivelFeito(n) ? "" : "open"}><summary><h2>${n.nome}: ${n.tema}</h2><span>${nivelFeito(n) ? `<b class="feito">Nível feito</b>` : `${n === nivelDeHoje() ? `<b>Estás aqui.</b> ` : ""}${contaNivel(n)}`}</span></summary><ol class="passos">
+      ${n.aulas.map(id => {
+        if (id === "aula0") return li(id, "Aula 0", "Como te sentas, como seguras a guitarra e como se chamam as cordas.", aula0Feita());
+        const a = AULAS[id];
+        return li(id, a.nome, a.resumo, aulaFeita(id), dados.feito[id] ? `Vais na série ${dados.feito[id] + 1} de ${Aulas.precisas(a.series)}.` : "");
+      }).join("")}</ol>${n.porVir ? `<p class="nota">${n.porVir}</p>` : ""}</details>`).join("")}
+      <p class="nota">Depois vem o nível Intermédio, com acordes e peças a duas vozes. Ainda não está feito.</p></section>`;
     if ($("#hojeNao")) $("#hojeNao").onclick = () => { dados.aquecido = hoje(); guardar(); ecras.percurso(); };
     vista.insertAdjacentHTML("beforeend", `<section class="pilha"><h2>Treinos à parte</h2><ol class="passos">${cartaoMedida()}
       <li><h3>Sala do ×: parar uma corda</h3>
@@ -1027,7 +1036,7 @@ const ecras = {
   },
   aula1: () => aula("aula1"), aula2: () => aula("aula2"), aula3: () => aula("aula3"),
   aula4: () => aula("aula4"), aula5: () => aula("aula5"), aula6: () => aula("aula6"),
-  aula7: () => aula("aula7"), aula8: () => aula("aula8"), aula9: () => aula("aula9"),
+  aula7: () => aula("aula7"), aula8: () => aula("aula8"), aula9: () => aula("aula9"), aula10: () => aula("aula10"),
   "aula-medida": () => aMedida(),
   "aula-si-sol": () => salaSiSol(), // o nome começa por "aula" para o menu marcar o Percurso
   "aula-abafar": () => salaAbafar(),
@@ -1061,7 +1070,9 @@ const ecras = {
     vista.innerHTML = `<section class="pilha"><h2>Toques certos em cada corda</h2><div class="barras">${linhas.map(barra).join("")}</div>
       ${comEsq ? `<h2>Notas com a mão esquerda</h2><div class="barras">${linhasEsq.map(barra).join("")}</div>` : ""}
       <ol class="passos">${cartaoMedida()}</ol>
-      <p>${Object.entries(AULAS).map(([id, a]) => `${a.nome}: ${Math.min(dados.feito[id], Aulas.precisas(a.series))} de ${Aulas.precisas(a.series)} séries passadas.`).join(" ")} ${dados.dias.length ? `Treinaste em ${dados.dias.length} ${dados.dias.length === 1 ? "dia" : "dias"}.` : ""}</p></section>
+      <h2>O teu nível: ${nivelDeHoje().nome}</h2>
+      ${NIVEIS.map(n => `<h3>${n.nome}, ${n.tema}</h3><p>${nivelFeito(n) ? "Nível feito." : `${contaNivel(n)}.`} ${n.aulas.filter(id => id !== "aula0" && !aulaFeita(id) && dados.feito[id]).map(id => `${AULAS[id].nome}: ${dados.feito[id]} de ${Aulas.precisas(AULAS[id].series)} séries passadas.`).join(" ")}</p>`).join("")}
+      <p>${dados.dias.length ? `Treinaste em ${dados.dias.length} ${dados.dias.length === 1 ? "dia" : "dias"}.` : ""}</p></section>
       <section class="pilha"><h2>Os teus dados</h2><p>Ficam só neste browser, neste aparelho. O som do microfone é analisado na hora e nunca é gravado.</p>
       <h3>Vais mudar de browser?</h3><p>O progresso não passa sozinho. Copia este link e abre-o no outro browser.</p>
       <div class="linha"><button class="bt" id="levar">Copiar o link</button></div><div id="oLink"></div>
@@ -1075,7 +1086,7 @@ const ecras = {
     };
     $("#apagar button").onclick = () => {
       $("#apagar").innerHTML = `<span>Apagas tudo e voltas ao início. Não dá para recuperar.</span><button class="bt" id="sim">Apagar o progresso</button><button class="bt leve" id="nao">Cancelar</button>`;
-      $("#sim").onclick = () => { const m = dados.micro; dados = VAZIO(); dados.feito = { ...POR_FAZER }; dados.versao = 6; dados.enganos = []; dados.micro = m; guardar(); ecras.progresso(); };
+      $("#sim").onclick = () => { const m = dados.micro; dados = VAZIO(); dados.feito = { ...POR_FAZER }; dados.versao = 7; dados.enganos = []; dados.micro = m; guardar(); ecras.progresso(); };
       $("#nao").onclick = ecras.progresso;
     };
   },
@@ -1157,7 +1168,7 @@ const AULAS = {
     intro: "Agora o polegar e os outros dedos trabalham juntos — só com os três dedos que já conheces (p, i e m).",
     fim: "Já coordenas o polegar com o indicador e o médio. A seguir, na Aula 6, entra a mão esquerda.",
     lado: () => `<section class="pilha"><h2>Cada dedo na sua corda</h2>
-      <p>Um <b>arpejo</b> é tocar as cordas uma a seguir à outra, deixando-as soar juntas — é o som típico da guitarra clássica. A mão esquerda continua solta, e o anelar (a) fica para a Aula 9.</p>
+      <p>Um <b>arpejo</b> é tocar as cordas uma a seguir à outra, deixando-as soar juntas — é o som típico da guitarra clássica. A mão esquerda continua solta, e o anelar (a) fica para a Aula 10.</p>
       <div class="dedos tres"><div><b>p</b>polegar<small>6.ª, 5.ª, 4.ª (Mi, Lá, Ré)</small></div><div><b>i</b>indicador<small>3.ª (Sol)</small></div><div><b>m</b>médio<small>2.ª (Si)</small></div></div>
       <ol class="pilha">
       <li>Na pauta, cada nota diz a letra do dedo (p, i ou m). As cordas grossas têm uma risca verde em cima.</li>
@@ -1225,7 +1236,7 @@ const AULAS = {
   aula8: {
     nome: "Aula 8", titulo: "Aula 8: Fá, Sol e o Hino da Alegria", resumo: "As últimas duas notas das cordas finas e o Hino da Alegria.", series: Aulas.AULA8, antes: "aula7", som: "melodia",
     intro: "O mesmo desenho da Aula 7, agora na 1.ª corda (Mi): casa 1 é Fá e casa 3 é Sol agudo.",
-    fim: "Tocaste o Hino da Alegria com as duas mãos. A seguir, na Aula 9, entra o último dedo da mão direita: o anelar (a).",
+    fim: "Tocaste o Hino da Alegria com as duas mãos. A seguir, a Aula 9 junta as oito notas que já sabes.",
     lado: () => `<section class="pilha">
       ${blocoSubir(1, 3, "Como a 1.ª corda (Mi) sobe até ao Fá e ao Sol",
         "As mesmas casas da Aula 7, uma corda mais abaixo. O Sol da casa 3 é uma oitava mais agudo do que a 3.ª corda solta.",
@@ -1241,7 +1252,25 @@ const AULAS = {
     pergunta: "Que parte te custou mais? Volta a ela amanhã.",
   },
   aula9: {
-    nome: "Aula 9", titulo: "Aula 9: o dedo anelar e o arpejo p-i-m-a", resumo: "Acordar o anelar passo a passo e tocar arpejos completos nas seis cordas.", series: Aulas.AULA9, antes: "aula8", som: "arpejo",
+    nome: "Aula 9", titulo: "Aula 9: juntar tudo", resumo: "As oito notas das três cordas finas, as trocas de corda com a mão esquerda e o Parabéns a você.", series: Aulas.AULA9, antes: "aula8", som: "melodia",
+    intro: "Não há notas novas. Juntas as das Aulas 6, 7 e 8, e a mão esquerda passa de uma corda para a outra enquanto a direita toca.",
+    fim: "Tocaste uma música com as oito notas das cordas finas. A seguir, na Aula 10, entra o último dedo da mão direita: o anelar (a).",
+    lado: () => `<section class="pilha">
+      <div class="explica"><h3>As oito notas, da mais grave à mais aguda</h3>
+      <div class="passos-nota">${[3, "3-2", 2, "2-1", "2-3", 1, "1-1", "1-3"].map(x => { const c = tom(x); return `<button type="button" class="${c.casa ? "destaque" : ""}" data-ouvir-nota="${x}"><b>${c.nome}</b><small>${c.n}.ª, ${c.casa ? `casa ${c.casa}` : "solta"}</small></button>`; }).join("")}</div>
+      <p class="nota">A verde, as que levam dedo. Carrega numa para a ouvires e veres onde fica no braço.</p></div>
+      <h2>Como se muda de corda</h2><ol class="pilha">
+      <li><b>Outro dedo (Ré para Lá):</b> o médio pousa no Lá e só depois o mindinho alivia. Não o deixes fugir para longe.</li>
+      <li><b>O mesmo dedo (Dó para Fá):</b> o indicador alivia, passa para a corda do lado e volta a carregar, na mesma casa.</li>
+      <li><b>As duas mãos:</b> o dedo da esquerda chega primeiro, e logo a seguir a direita toca.</li>
+      <li><b>Mão direita:</b> alternas indicador e médio, também na 1.ª corda.</li></ol>
+      ${comoMao}</section>`,
+    videos: [],
+    nota: "Se falhares uma troca, toca só essas duas notas algumas vezes, devagar, e depois volta ao exercício.",
+    pergunta: "Qual foi a troca que te custou mais? Começa por ela amanhã.",
+  },
+  aula10: {
+    nome: "Aula 10", titulo: "Aula 10: o dedo anelar e o arpejo p-i-m-a", resumo: "Acordar o anelar passo a passo e tocar arpejos completos nas seis cordas.", series: Aulas.AULA10, antes: "aula9", som: "arpejo",
     intro: "Falta só um dedo da mão direita: o anelar (a). Primeiro acorda sozinho na 1.ª corda, depois separa-se do médio e só no fim junta-se ao polegar.",
     fim: "Usas agora os quatro dedos da mão direita nas seis cordas, além da mão esquerda nas cordas finas. Parabéns!",
     lado: () => `<section class="pilha"><h2>Os quatro dedos da mão direita</h2>
@@ -1262,7 +1291,16 @@ const AULAS = {
     pergunta: "Conseguiste mexer o anelar sem puxar o médio atrás?",
   },
 };
-const aulaFeita = id => dados.feito[id] >= Aulas.precisas(AULAS[id].series);
+const aulaFeita = id => id === "aula0" ? aula0Feita() : dados.feito[id] >= Aulas.precisas(AULAS[id].series);
+/* Os níveis dizem onde a pessoa vai. Um nível com aulas por fazer pela app (porVir) ainda não se dá por passado. */
+const NIVEIS = [
+  { nome: "Iniciante 1", tema: "a mão direita", aulas: ["aula0", "aula1", "aula2", "aula3", "aula4", "aula5"] },
+  { nome: "Iniciante 2", tema: "entra a mão esquerda", aulas: ["aula6", "aula7", "aula8", "aula9"] },
+  { nome: "Iniciante 3", tema: "as duas mãos juntas", aulas: ["aula10"], porVir: "Ainda falta aqui uma aula, com o polegar nos baixos e a melodia por cima." },
+];
+const nivelFeito = n => !n.porVir && n.aulas.every(aulaFeita);
+const nivelDeHoje = () => NIVEIS.find(n => !nivelFeito(n));
+const contaNivel = n => { const k = n.aulas.filter(aulaFeita).length; return `${k} de ${n.aulas.length} ${n.aulas.length === 1 ? "aula feita" : "aulas feitas"}`; };
 /* ---------- Treino à tua medida: parte do engano que mais se repete ---------- */
 /* O treino começado fica até ao fim, mesmo que entretanto apareça outro engano */
 function enganoATreinar() {
@@ -1742,7 +1780,8 @@ function aula(id, aquece, A = AULAS[id]) { // aquece: o passo do aquecimento, { 
     if (acabou) {
       A.aoAcabar?.();
       if (proxima) ir(serie + 1); else desenhar();
-      dizer(A.feita || `${A.nome} feita`, `${extra} ${A.fim} Por hoje chega: descansa, e amanhã continuas daqui. Se te apetecer, podes <a href="#percurso">continuar na mesma</a>.`);
+      const nivel = NIVEIS.find(n => n.aulas.at(-1) === id && nivelFeito(n));
+      dizer(A.feita || `${A.nome} feita`, `${extra} ${nivel ? `<b>Passaste o nível ${nivel.nome}.</b> ` : ""}${A.fim} Por hoje chega: descansa, e amanhã continuas daqui. Se te apetecer, podes <a href="#percurso">continuar na mesma</a>.`);
       sinal("certo", A.feita || "Aula feita");
       $("#ouvi").textContent = A.pergunta;
       return;
