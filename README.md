@@ -12,7 +12,8 @@ App para aprender guitarra clássica do zero. Ouve a guitarra pelo microfone e d
 - Aula 6: entra a mão esquerda (Lá na 3.ª corda) e "A Maria tinha um cordeirinho"
 - Aula 7: Dó e Ré na 2.ª corda e "Brilha, brilha, estrelinha"
 - Aula 8: Fá e Sol agudo na 1.ª corda e o "Hino da Alegria"
-- Aula 9: acordar o dedo anelar (a) passo a passo e o arpejo clássico p-i-m-a nas seis cordas
+- Aula 9: juntar as oito notas das três cordas finas, a mudar de corda com a mão esquerda, e o "Parabéns a você"
+- Aula 10: acordar o dedo anelar (a) passo a passo e o arpejo clássico p-i-m-a nas seis cordas
 
 Abrir: https://filipegomes-code.github.io/guitar-coach/
 

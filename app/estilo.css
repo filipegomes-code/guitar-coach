@@ -279,3 +279,10 @@ select{min-height:44px;border:2px solid var(--pau);border-radius:10px;background
 .aperta-mais .pauta .batidas em,.aperta-mais .pauta .batidas u{display:inline}.aperta-mais .pauta .batidas em{margin-right:4px}
 .aperta-mais .contagem{display:none}.aperta-mais #ligar,.aperta-mais .linha.fixos .bt{min-height:40px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+.etapa{display:grid;gap:8px}
+.etapa summary{cursor:pointer;padding:12px 0;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
+.etapa summary h2::before{content:"";display:inline-block;width:.42em;height:.42em;margin-right:.45em;border:solid var(--pau);border-width:0 3px 3px 0;transform:rotate(-45deg);vertical-align:.16em}
+.etapa[open] summary h2::before{transform:rotate(45deg);vertical-align:.28em}
+.etapa summary::-webkit-details-marker{display:none}
+.etapa .nota{padding:12px 0}

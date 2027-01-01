@@ -177,9 +177,25 @@ const Aulas = (() => {
     { id: "hino", curto: "Música inteira", titulo: "Hino da Alegria", texto: "A segunda metade é igual à primeira, menos o fim, que acaba no Dó. Mantém o final de cada metade com notas iguais, uma por batida.", bpm: 60, depressa: true, pauta: HINO + " | " + HINO.replace("1 2-3 2-3:2", "2-3 2-1 2-1:2") },
   ];
 
+  /* ---------- Juntar tudo: as oito notas das Aulas 6, 7 e 8 ----------
+     Até aqui havia quase sempre uma corda solta entre duas notas carregadas em cordas diferentes. Aqui a mão esquerda passa de uma para a outra.
+     O "Parabéns" usa as oito notas; está em quatro tempos e com o ritmo simplificado. */
+  const ESCALA = [3, "3-2", 2, "2-1", "2-3", 1, "1-1", "1-3", "1-1", 1, "2-3", "2-1", 2, "3-2"];
+  const PARABENS = "3 3 3-2 3 | 2-1:2 2:2 | 3 3 3-2 3 | 2-3:2 2-1:2 | 3 3 1-3 1 | 2-1 2 3-2:2 | 1-1 1-1 1 2-1 | 2-3:2 2-1:2";
+  const AULA9 = [
+    { id: "oito-notas", mao: true, curto: "As oito notas", titulo: "Do Sol ao Sol agudo", texto: "Sem batida: sobes as três cordas e voltas a descer.", minimo: 43, ordem: [...grupos(ESCALA, [2, 1]), 3] },
+    { id: "troca-dedos", mao: true, curto: "2.ª e 3.ª corda", titulo: "Trocar de dedo e de corda", texto: "Ré e Lá, depois Dó e Lá. Um dedo pousa quando o outro alivia.", minimo: 28, ordem: [...grupos(["2-3", "3-2"], [2, 2, 1, 1, 1]), ...grupos(["2-1", "3-2"], [2, 2, 1, 1, 1])] },
+    { id: "mesmo-dedo", mao: true, curto: "1.ª e 2.ª corda", titulo: "O mesmo dedo, na corda do lado", texto: "Dó e Fá são os dois com o indicador. Ré e Sol agudo são os dois com o mindinho. O dedo muda de corda, mas fica na mesma casa.", minimo: 28, ordem: [...grupos(["2-1", "1-1"], [2, 2, 1, 1, 1]), ...grupos(["2-3", "1-3"], [2, 2, 1, 1, 1])] },
+    { id: "trocas-tempo", curto: "Trocas a tempo", titulo: "As mesmas trocas com a batida", texto: "Dois toques em cada nota, devagar. Prepara o dedo seguinte durante o segundo toque.", bpm: 50, pauta: "2-3 2-3 3-2 3-2 | 2-1 2-1 3-2 3-2 | 2-1 2-1 1-1 1-1 | 2-3 2-3 1-3 1-3" },
+    { id: "oito-tempo", curto: "As oito a tempo", titulo: "As oito notas com a batida", texto: "Um toque em cada nota, a subir e a descer.", bpm: 50, pauta: "3 3-2 2 2-1 | 2-3 1 1-1 1-3 | 1-3 1-1 1 2-3 | 2-1 2 3-2 3" },
+    { id: "saltos-parabens", curto: "Saltos da música", titulo: "Preparar os saltos da música", texto: "Da 3.ª corda saltas para a 1.ª: do Sol para o Sol agudo, e do Lá para o Fá.", bpm: 50, pauta: "3 3 1-3 1-3 | 1 1 2-1 2-1 | 3-2 3-2 1-1 1-1 | 1 2-1 2-3 2-1" },
+    { id: "parabens-1", curto: "Primeira metade", titulo: "Parabéns a você, primeira metade", texto: "Já a conheces de ouvido. Aqui vai em quatro tempos, com o ritmo simplificado.", bpm: 50, pauta: metade(PARABENS) },
+    { id: "parabens", curto: "Música inteira", titulo: "Parabéns a você", texto: "Do princípio ao fim, com as oito notas.", bpm: 60, depressa: true, pauta: PARABENS },
+  ];
+
   /* ---------- O dedo anelar (a) e o arpejo clássico p-i-m-a ----------
      O anelar partilha tendões com o médio: primeiro acorda sozinho, depois separa-se do médio, e só no fim entra com o polegar. */
-  const AULA9 = [
+  const AULA10 = [
     { id: "som-anelar", curto: "Primeiro som", titulo: "Acordar o dedo anelar", texto: "Pousa o polegar na 6.ª corda, como na Aula 1, e toca a 1.ª corda (Mi agudo) à vontade só com o anelar (a). Aqui não há certo nem errado.", livre: true, dedo: "a", minimo: 6, ordem: [1], dicaLivre: "Polegar pousado na 6.ª corda. Toca a 1.ª corda (Mi agudo) só com o anelar (a)." },
     { id: "so-anelar", curto: "Só o anelar", titulo: "Só o anelar na 1.ª corda", texto: "Sempre na 1.ª corda (Mi agudo), só com o anelar (a). Devagar, deixando o médio quieto.", dedo: "a", minimo: 12, ordem: [1] },
     { id: "m-e-a", curto: "Médio e anelar", titulo: "Separar o médio do anelar", texto: "Sem batida: médio (m) no Si (2.ª) e anelar (a) no Mi agudo (1.ª). São os dois dedos que tendem a puxar um pelo outro.", dedo: "pima", minimo: 20, ordem: grupos([2, 1], [4, 2, 2, 1, 1, 1, 1]) },
@@ -213,6 +229,8 @@ const Aulas = (() => {
   const paraVersao5 = feito => ({ ...feito, aula7: (feito.aula7 || 0) > 3 ? feito.aula7 + 1 : feito.aula7 || 0 });
   /* Versão 6: e o "Lá, Dó, Ré", antes das "Cinco notas". */
   const paraVersao6 = feito => ({ ...feito, aula7: (feito.aula7 || 0) > 5 ? feito.aula7 + 1 : feito.aula7 || 0 });
+  /* Versão 7: a Aula 9 passou a ser "Juntar tudo" e o anelar passou para a Aula 10. */
+  const paraVersao7 = feito => ({ ...feito, aula9: 0, aula10: feito.aula9 || 0 });
 
   /* Aquecimento, do mais fácil para o mais difícil, só com séries já passadas:
      "acordar" (cordas soltas das primeiras aulas), "relembrar" (de uma aula anterior, a que não se toca há mais tempo)
@@ -310,6 +328,6 @@ const Aulas = (() => {
     });
   }
 
-  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, qual, JANELA, PRECISA, FOLGA, ler, abafar, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, paraVersao4, paraVersao5, paraVersao6, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
+  return { AULA1, AULA2, AULA3, AULA4, AULA5, AULA6, AULA7, AULA8, AULA9, AULA10, qual, JANELA, PRECISA, FOLGA, ler, abafar, passou, estaACustar, certasNaJanela, avaliar, aCorrer, resultado, daVersao1, paraVersao2, paraVersao3, paraVersao4, paraVersao5, paraVersao6, paraVersao7, precisas, aquecer, troca, engano, anotar, enganosAntigos, maisComum, treino };
 })();
 if (typeof module !== "undefined") module.exports = Aulas;
